@@ -184,7 +184,7 @@ class TestSweepSummaryPrompt:
             prompt_path = module.build_sweep_summary_prompt(["src/foo.php"], [])
             content = prompt_path.read_text(encoding="utf-8")
             assert "Do NOT create new findings" in content or "not create" in content.lower()
-            assert "Do NOT perform fresh vulnerability hunting" in content or "not perform" in content.lower()
+            assert "Do NOT perform fresh finding discovery" in content or "not perform" in content.lower()
         finally:
             module.SWEEP_SUMMARY_PROMPT = ROOT / "prompts" / "phase-2-sweep-summary.md"
             module.TMP_DIR = orig_tmp_dir

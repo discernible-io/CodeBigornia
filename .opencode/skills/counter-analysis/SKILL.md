@@ -57,7 +57,7 @@ Ask:
 
 - Is the alleged input actually attacker-controlled?
 - Is the affected code path reachable?
-- Is the vulnerable sink actually reached?
+- Is the affected sink actually reached?
 - Is the dangerous operation protected by validation?
 - Is authorization enforced in middleware, filters, decorators, framework policy, repository layer, database policy, or another component?
 - Is authentication required before the path is reachable?
@@ -181,7 +181,7 @@ The finding is based only on:
 - directory name,
 - benchmark metadata,
 - comments,
-- known vulnerable benchmark labels.
+- known affected benchmark labels.
 
 For benchmark targets, labels may guide review but are not sufficient evidence.
 

@@ -226,7 +226,7 @@ For each item, explain why it is interesting.
 
 # Recommended audit focus
 
-List the vulnerability classes that appear most relevant for this target.
+List the finding classes that appear most relevant for this target.
 
 See `itemdb/notes/threat-model.md` for abuse-path themes and risk calibration.
 Cross-reference assets, attacker capabilities, and existing controls before

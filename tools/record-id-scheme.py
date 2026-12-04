@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """Record or show the finding-id scheme for this audit.
 
 Called at the start of ``make phase-1``. With no arguments, prints the
-saved scheme or the default ``CC-0001`` sequence.
+saved scheme or the default ``CB-0001`` sequence.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from findings.scheme import (
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Record a finding-id scheme before reconnaissance.")
-    parser.add_argument("--scheme", help="First id you want, for example CC-0142 or INT-0007.")
+    parser.add_argument("--scheme", help="First id you want, for example CB-0142 or INT-0007.")
     parser.add_argument("--start", type=int, default=None, help="Override the counter in --scheme.")
     parser.add_argument("--ledger", type=Path, default=None, help="JSON ledger shared across audits.")
     return parser
@@ -52,7 +52,7 @@ def main() -> int:
             raise IdSchemeError("ID_START and ID_LEDGER require ID_SCHEME.")
         saved = load_id_scheme()
         if saved is None:
-            print("finding ids: CC-0001 (default)")
+            print("finding ids: CB-0001 (default)")
             return 0
         print(f"finding ids: {saved.template} (saved at phase 1)")
         print(f"next finding will be at least {next_finding_id()}")

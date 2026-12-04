@@ -1,5 +1,5 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from findings.constants import (
     ROOT,
     FindingsContext,
 )
+from findings.scheme import load_id_scheme
 
 
 def finding_exists(
@@ -34,7 +35,11 @@ def create_evidence(
 ) -> Path:
     ctx = ctx if ctx is not None else FindingsContext.default()
 
-    if not FINDING_ID_STRICT_RE.fullmatch(finding_id):
+    scheme = load_id_scheme(ctx.notes_root)
+    if scheme is not None:
+        if not scheme.matches(finding_id):
+            raise ValueError(f"Invalid finding id: {finding_id}")
+    elif not FINDING_ID_STRICT_RE.fullmatch(finding_id):
         raise ValueError(f"Invalid finding id: {finding_id}")
 
     if not finding_exists(finding_id, ctx=ctx):
@@ -52,6 +57,7 @@ def create_evidence(
         raise FileExistsError(f"Evidence README already exists: {readme_path}")
 
     content = ctx.evidence_template_path.read_text(encoding="utf-8")
+    content = content.replace("CB-0000", finding_id)
     content = content.replace("CC-0000", finding_id)
     content = content.replace("YYYY-MM-DD", date.today().isoformat())
 
@@ -61,10 +67,10 @@ def create_evidence(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Create an evidence README for a CodeCome finding.",
+        description="Create an evidence README for a CodeBigornia finding.",
     )
 
-    parser.add_argument("finding_id", help="Finding id, for example CC-0001.")
+    parser.add_argument("finding_id", help="Finding id, for example CB-0001.")
     parser.add_argument(
         "--force",
         action="store_true",

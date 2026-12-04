@@ -1,38 +1,42 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 try:
     import yaml
 except ImportError:
     yaml = None
 
-from findings.capability.taxonomy import ENUM_IDS, STORED_AXES
 from findings.constants import (
+    CHECK_KINDS,
     CONFIDENCES,
     FINGERPRINT_MAX_LEN,
     FINGERPRINT_RE,
-    LIVE_STATUSES,
     FINDING_FILENAME_RE,
     FINDING_ID_FORMAT_RE,
     FINDINGS_ROOT,
     FRONTMATTER_RE,
-    REQUIRED_CAPABILITY_FIELDS,
-    REQUIRED_EXPLOITATION_FIELDS,
-    REQUIRED_EXPLOITED_SECTIONS,
+    GOAL_LABELS,
+    LIVE_STATUSES,
+    REMEDIATION_STATUSES,
+    REQUIRED_ALLOWANCE_FIELDS,
+    REQUIRED_CHECK_FIELDS,
     REQUIRED_FIELDS,
     REQUIRED_NEEDS_VALIDATION_FIELDS,
+    REQUIRED_REMEDIATION_FIELDS,
+    REQUIRED_STANDARD_FIELDS,
     REQUIRED_VALIDATION_FIELDS,
     ROOT,
     SECTION_RE,
-    STATUSES,
+    STANDARDS_ROOT,
     STATUSES_SET,
-    VALID_CONFIDENCES,
+    VALIDATION_STATUSES,
 )
 from findings.frontmatter import load_frontmatter_strict
 
@@ -42,10 +46,6 @@ PLACEHOLDER_VALUES = {"", "pending.", "todo.", "tbd."}
 
 def is_placeholder(value: str) -> bool:
     return value.strip().lower() in PLACEHOLDER_VALUES
-
-
-def has_remediation_code(value: str) -> bool:
-    return "```diff" in value or "```patch" in value or "```c" in value or "```" in value
 
 
 def load_sections(path: Path) -> Dict[str, str]:
@@ -71,57 +71,22 @@ def _as_bool(value: object) -> bool | None:
     return None
 
 
-def validate_capability(data: Dict[str, object], status: object) -> List[str]:
-    errors: List[str] = []
-    capability = data.get("capability")
-
-    if not isinstance(capability, dict):
-        return ["capability must be an object"]
-
-    for field in REQUIRED_CAPABILITY_FIELDS:
-        if field not in capability:
-            errors.append(f"missing capability field: capability.{field}")
-
-    forbidden = capability.get("forbidden")
-    if "forbidden" in capability and _as_bool(forbidden) is None:
-        errors.append("capability.forbidden must be true or false")
-
-    for axis in STORED_AXES:
-        if axis not in capability:
-            continue
-        value = capability.get(axis)
-        if value is None:
-            continue
-        if not isinstance(value, str):
-            errors.append(f"capability.{axis} must be a string")
-            continue
-        if value == "":
-            continue
-        allowed = ENUM_IDS.get(axis, frozenset())
-        if value not in allowed:
-            errors.append(
-                f"capability.{axis} must be one of {', '.join(sorted(allowed))}"
-            )
-
-    if status in ("CONFIRMED", "EXPLOITED"):
-        if _as_bool(forbidden) is None:
-            errors.append(f"{status} status requires capability.forbidden as true or false")
-
-        for axis in STORED_AXES:
-            value = capability.get(axis)
-            if not isinstance(value, str) or is_placeholder(value):
-                errors.append(f"{status} status requires populated capability.{axis}")
-            elif value not in ENUM_IDS.get(axis, frozenset()):
-                errors.append(f"{status} status requires valid capability.{axis}")
-
-    return errors
+def resolve_workspace_path(finding_path: Path, relative: str, *, root: Path = ROOT) -> Path:
+    """Resolve a frontmatter path; ``examples/`` stands in for ``itemdb/``."""
+    candidate = root / relative
+    if candidate.exists():
+        return candidate
+    if "examples" in finding_path.parts and relative.startswith("itemdb/"):
+        alt = root / "examples" / relative[len("itemdb/") :]
+        return alt
+    return candidate
 
 
 def validate_fingerprint(data: Dict[str, object], status: object) -> List[str]:
-    """Validate the optional ``fingerprint`` field.
+    """Validate the ``fingerprint`` field.
 
-    Optional for backwards compatibility with findings written before the
-    field existed; required for NEEDS_VALIDATION, which is new.
+    Optional for empty PENDING drafts; required for NEEDS_VALIDATION and for
+    every status once a non-empty value is present.
     """
     fingerprint = data.get("fingerprint")
     if fingerprint is None or fingerprint == "":
@@ -141,13 +106,7 @@ def validate_fingerprint(data: Dict[str, object], status: object) -> List[str]:
 
 
 def validate_needs_validation(data: Dict[str, object], status: object) -> List[str]:
-    """Validate the ``needs_validation`` block.
-
-    A NEEDS_VALIDATION finding is a source-grounded lead blocked on a fact the
-    repository and sandbox cannot show (deployment config, proxy, IdP policy,
-    private dependency...). It must say exactly what is missing and how to
-    resolve it.
-    """
+    """Validate the ``needs_validation`` block."""
     block = data.get("needs_validation")
     if block is None:
         if status == "NEEDS_VALIDATION":
@@ -185,8 +144,151 @@ def validate_needs_validation(data: Dict[str, object], status: object) -> List[s
     return errors
 
 
-def validate_finding(path: Path) -> List[str]:
+def validate_standard(
+    data: Dict[str, object],
+    *,
+    standards_root: Path = STANDARDS_ROOT,
+) -> List[str]:
+    standard = data.get("standard")
+    if not isinstance(standard, dict):
+        return ["standard must be an object"]
+
     errors: List[str] = []
+    for field in REQUIRED_STANDARD_FIELDS:
+        if field not in standard:
+            errors.append(f"missing standard field: standard.{field}")
+
+    doc = standard.get("doc")
+    heading = standard.get("heading")
+    if isinstance(doc, str) and doc and not is_placeholder(doc):
+        if Path(doc).parts and Path(doc).parts[0] == "standards":
+            doc_path = ROOT / doc
+        else:
+            doc_path = standards_root / doc
+        if not doc_path.is_file():
+            errors.append(f"standard.doc does not exist: {doc}")
+        elif isinstance(heading, str) and heading and not is_placeholder(heading):
+            text = doc_path.read_text(encoding="utf-8")
+            heading_re = re.compile(
+                rf"^#{{1,6}}\s+{re.escape(heading)}\s*$",
+                re.MULTILINE,
+            )
+            if not heading_re.search(text):
+                errors.append(f"standard.heading {heading!r} not found in {doc}")
+    return errors
+
+
+def validate_goal(data: Dict[str, object], status: object) -> List[str]:
+    goal = data.get("goal")
+    if goal is None:
+        return ["missing required field: goal"]
+    if not isinstance(goal, str):
+        return ["goal must be a string"]
+    if is_placeholder(goal):
+        if status in ("CONFIRMED", "PLANNED", "NEEDS_VALIDATION"):
+            return [f"{status} status requires a populated goal"]
+        return []
+    if goal not in GOAL_LABELS:
+        return [f"invalid goal: {goal!r}"]
+    return []
+
+
+def validate_check_block(
+    data: Dict[str, object],
+    status: object,
+    finding_path: Path,
+    *,
+    root: Path = ROOT,
+) -> List[str]:
+    check = data.get("check")
+    if not isinstance(check, dict):
+        return ["check must be an object"]
+
+    errors: List[str] = []
+    for field in REQUIRED_CHECK_FIELDS:
+        if field not in check:
+            errors.append(f"missing check field: check.{field}")
+
+    kind = check.get("kind")
+    if isinstance(kind, str) and kind and not is_placeholder(kind):
+        if kind not in CHECK_KINDS:
+            errors.append(f"invalid check.kind: {kind!r}")
+
+    named_by = check.get("named_by")
+    if status in ("CONFIRMED", "PLANNED") and isinstance(named_by, str):
+        named_by_norm = named_by.strip().lower()
+        if named_by_norm in {"", "none"}:
+            validation = data.get("validation") if isinstance(data.get("validation"), dict) else {}
+            missing_gate = validation.get("missing_gate") if isinstance(validation, dict) else None
+            if not isinstance(missing_gate, str) or is_placeholder(missing_gate):
+                errors.append(
+                    f"{status} status with check.named_by none requires validation.missing_gate"
+                )
+            evidence_rel = ""
+            if isinstance(validation, dict):
+                evidence_rel = str(validation.get("evidence_dir") or "")
+            if evidence_rel:
+                evidence_dir = resolve_workspace_path(finding_path, evidence_rel, root=root)
+                todo_row = evidence_dir / "todo-row.md"
+                if not todo_row.is_file():
+                    errors.append(
+                        f"{status} status with check.named_by none requires {evidence_rel}/todo-row.md"
+                    )
+    return errors
+
+
+def validate_remediation(
+    data: Dict[str, object],
+    status: object,
+    finding_path: Path,
+    *,
+    root: Path = ROOT,
+) -> List[str]:
+    remediation = data.get("remediation")
+    if not isinstance(remediation, dict):
+        return ["remediation must be an object"]
+
+    errors: List[str] = []
+    for field in REQUIRED_REMEDIATION_FIELDS:
+        if field not in remediation:
+            errors.append(f"missing remediation field: remediation.{field}")
+
+    rem_status = remediation.get("status")
+    if isinstance(rem_status, str) and rem_status and rem_status not in REMEDIATION_STATUSES:
+        errors.append(f"invalid remediation.status: {rem_status!r}")
+
+    crosses = remediation.get("crosses_module_boundary")
+    if crosses is not None and crosses != "" and _as_bool(crosses) is None:
+        errors.append("remediation.crosses_module_boundary must be true, false, or null")
+
+    plan_rel = remediation.get("plan_dir")
+    if status == "PLANNED":
+        if rem_status != "ACCEPTED":
+            errors.append("PLANNED status requires remediation.status ACCEPTED")
+        if not isinstance(plan_rel, str) or is_placeholder(plan_rel):
+            errors.append("PLANNED status requires remediation.plan_dir")
+        else:
+            plan_dir = resolve_workspace_path(finding_path, plan_rel, root=root)
+            plan_readme = plan_dir / "README.md"
+            if not plan_readme.is_file():
+                errors.append(f"PLANNED status requires {plan_rel}/README.md")
+        if _as_bool(crosses) is True:
+            accepted_by = remediation.get("accepted_by")
+            if not isinstance(accepted_by, str) or is_placeholder(accepted_by):
+                errors.append(
+                    "PLANNED status with crosses_module_boundary true requires remediation.accepted_by"
+                )
+    return errors
+
+
+def validate_finding(
+    path: Path,
+    *,
+    root: Path = ROOT,
+    standards_root: Optional[Path] = None,
+) -> List[str]:
+    errors: List[str] = []
+    standards_root = standards_root if standards_root is not None else STANDARDS_ROOT
 
     try:
         data = load_frontmatter_strict(path)
@@ -211,21 +313,39 @@ def validate_finding(path: Path) -> List[str]:
     filename = path.name
     if not FINDING_FILENAME_RE.match(filename):
         errors.append(
-            f"filename must follow CC-XXXX-slug-title.md convention: "
-            f"bare CC-XXXX.md names are not allowed (got {filename!r})"
+            f"filename must follow CB-XXXX-slug-title.md convention: "
+            f"bare CB-XXXX.md names are not allowed (got {filename!r})"
         )
-
-    errors.extend(validate_capability(data, status))
 
     confidence = data.get("confidence")
     if confidence not in CONFIDENCES:
         errors.append(f"invalid confidence: {confidence!r}")
 
-    if confidence == "CONFIRMED" and status not in ("CONFIRMED", "EXPLOITED"):
-        errors.append("confidence CONFIRMED requires status CONFIRMED or EXPLOITED")
+    if confidence == "CONFIRMED" and status not in ("CONFIRMED", "PLANNED"):
+        errors.append("confidence CONFIRMED requires status CONFIRMED or PLANNED")
 
+    errors.extend(validate_goal(data, status))
+    errors.extend(validate_standard(data, standards_root=standards_root))
     errors.extend(validate_fingerprint(data, status))
     errors.extend(validate_needs_validation(data, status))
+    errors.extend(validate_check_block(data, status, path, root=root))
+    errors.extend(validate_remediation(data, status, path, root=root))
+
+    locations = data.get("locations")
+    if "locations" in data and not isinstance(locations, list):
+        errors.append("locations must be a list")
+
+    symbols = data.get("symbols")
+    if "symbols" in data and not isinstance(symbols, list):
+        errors.append("symbols must be a list")
+
+    allowance = data.get("allowance")
+    if isinstance(allowance, dict):
+        for field in REQUIRED_ALLOWANCE_FIELDS:
+            if field not in allowance:
+                errors.append(f"missing allowance field: allowance.{field}")
+    elif "allowance" in data:
+        errors.append("allowance must be an object")
 
     validation = data.get("validation")
     if not isinstance(validation, dict):
@@ -234,71 +354,12 @@ def validate_finding(path: Path) -> List[str]:
         for field in REQUIRED_VALIDATION_FIELDS:
             if field not in validation:
                 errors.append(f"missing validation field: validation.{field}")
-
-    for list_field in ["cwe", "files", "symbols", "entry_points", "sources", "sinks", "assets_at_risk"]:
-        if list_field in data and not isinstance(data[list_field], list):
-            errors.append(f"{list_field} must be a list")
-
-    cwe_value = data.get("cwe")
-    if status == "EXPLOITED":
-        if not isinstance(cwe_value, list) or not cwe_value:
-            errors.append("EXPLOITED status requires at least one CWE id in cwe")
-    if isinstance(cwe_value, list):
-        for entry in cwe_value:
-            if not isinstance(entry, str) or not re.fullmatch(r"CWE-\d+", entry):
-                errors.append(f"invalid cwe entry: {entry!r} (expected 'CWE-NNN')")
-
-    exploitation = data.get("exploitation")
-    if isinstance(exploitation, dict):
-        for field in REQUIRED_EXPLOITATION_FIELDS:
-            if field not in exploitation:
-                errors.append(f"missing exploitation field: exploitation.{field}")
-
-        exploitation_status = exploitation.get("status")
-        valid_exploitation_statuses = {"NOT_STARTED", "IN_PROGRESS", "DEMONSTRATED", "NOT_FEASIBLE"}
-        if exploitation_status and exploitation_status not in valid_exploitation_statuses:
-            errors.append(f"invalid exploitation.status: {exploitation_status!r}")
-
-        artifacts_dir = exploitation.get("artifacts_dir")
-        if artifacts_dir and not isinstance(artifacts_dir, str):
-            errors.append("exploitation.artifacts_dir must be a string")
-
-        if exploitation_status == "DEMONSTRATED":
-            if not exploitation.get("impact_demonstrated"):
-                errors.append("exploitation.status DEMONSTRATED requires exploitation.impact_demonstrated")
-            if not exploitation.get("exploit_type"):
-                errors.append("exploitation.status DEMONSTRATED requires exploitation.exploit_type")
-
-        if status == "EXPLOITED":
-            if exploitation_status != "DEMONSTRATED":
-                errors.append("EXPLOITED status requires exploitation.status DEMONSTRATED")
-            if not exploitation.get("impact_demonstrated"):
-                errors.append("EXPLOITED status requires exploitation.impact_demonstrated")
-
-    elif status == "EXPLOITED":
-        errors.append("EXPLOITED status requires exploitation block")
-    else:
-        errors.append("missing required field: exploitation")
-
-    sections = load_sections(path)
-    if status == "EXPLOITED":
-        for section in REQUIRED_EXPLOITED_SECTIONS:
-            body = sections.get(section)
-            if body is None:
-                errors.append(f"EXPLOITED status requires #{section} section")
-            elif is_placeholder(body):
-                errors.append(f"EXPLOITED status requires populated #{section} section")
-
-    if status in ("CONFIRMED", "EXPLOITED"):
-        remediation = sections.get("Remediation idea")
-        if remediation is None:
-            errors.append(f"{status} status requires #Remediation idea section")
-        elif is_placeholder(remediation):
-            errors.append(f"{status} status requires populated #Remediation idea section")
-        elif not has_remediation_code(remediation):
-            errors.append(
-                f"{status} status requires #Remediation idea with corrected-code excerpt or unified diff"
-            )
+        val_status = validation.get("status")
+        if isinstance(val_status, str) and val_status and val_status not in VALIDATION_STATUSES:
+            errors.append(f"invalid validation.status: {val_status!r}")
+        methods = validation.get("methods")
+        if methods is not None and not isinstance(methods, list):
+            errors.append("validation.methods must be a list")
 
     return errors
 
@@ -341,11 +402,7 @@ def validate_file_risk_index() -> List[str]:
 
 
 def find_duplicate_fingerprints(paths: List[Path]) -> Dict[str, List[Path]]:
-    """Return fingerprints shared by more than one live finding.
-
-    REJECTED and DUPLICATE findings may legitimately reuse a live finding's
-    fingerprint (that is the point: it records the claim was already decided).
-    """
+    """Return fingerprints shared by more than one live finding."""
     seen: Dict[str, List[Path]] = {}
     for path in paths:
         try:
@@ -362,4 +419,4 @@ def find_duplicate_fingerprints(paths: List[Path]) -> Dict[str, List[Path]]:
 
 
 def iter_all_finding_files() -> List[Path]:
-    return sorted(FINDINGS_ROOT.rglob("CC-*.md"))
+    return sorted(FINDINGS_ROOT.rglob("CB-*.md"))

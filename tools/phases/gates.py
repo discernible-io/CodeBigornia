@@ -1,5 +1,6 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """Phase gate implementation for the gate-check CLI."""
 
@@ -36,7 +37,7 @@ FINDING_STATUS_DIRS = [
     "PENDING",
     "NEEDS_VALIDATION",
     "CONFIRMED",
-    "EXPLOITED",
+    "PLANNED",
     "REJECTED",
     "DUPLICATE",
 ]
@@ -68,7 +69,7 @@ def count_findings(status: str) -> int:
     status_dir = ROOT / "itemdb" / "findings" / status
     if not status_dir.exists():
         return 0
-    return len(list(status_dir.glob("CC-*.md")))
+    return len(list(status_dir.glob("CB-*.md")))
 
 
 def count_all_findings() -> int:
@@ -154,7 +155,7 @@ def gate_phase_1() -> int:
 
 
 def gate_phase_2() -> int:
-    print(header("Phase 2: Vulnerability Hypothesis Generation"))
+    print(header("Phase 2: Finding Hypothesis Generation"))
     print()
 
     missing = has_notes(*REQUIRED_NOTES)
@@ -297,16 +298,16 @@ def run_from_cli(args) -> int:
         if not args.finding_id:
             print(fail("Phase 4 requires a finding ID."))
             print()
-            print(info("Usage: ./tools/gate-check.py 4 CC-0001"))
-            print(info("   or: ./tools/gate-check.py 4 itemdb/findings/PENDING/CC-0001-test.md"))
+            print(info("Usage: ./tools/gate-check.py 4 CB-0001"))
+            print(info("   or: ./tools/gate-check.py 4 itemdb/findings/PENDING/CB-0001-test.md"))
             return 1
         return gate_phase_4(args.finding_id)
     if phase_int == 5:
         if not args.finding_id:
             print(fail("Phase 5 requires a finding ID."))
             print()
-            print(info("Usage: ./tools/gate-check.py 5 CC-0001"))
-            print(info("   or: ./tools/gate-check.py 5 itemdb/findings/CONFIRMED/CC-0001-test.md"))
+            print(info("Usage: ./tools/gate-check.py 5 CB-0001"))
+            print(info("   or: ./tools/gate-check.py 5 itemdb/findings/CONFIRMED/CB-0001-test.md"))
             return 1
         return gate_phase_5(args.finding_id)
     if phase_int == 6:

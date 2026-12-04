@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """
 confluence_export.py — publish Markdown (or HTML) files to Confluence Cloud / Server.
 
@@ -37,7 +37,7 @@ Quick start
   # findings with frontmatter-driven titles
   ./tools/confluence-export.py \\
     --title-template "[{effect}|{status}] {id}: {title}" \\
-    itemdb/findings/CONFIRMED/*.md itemdb/findings/EXPLOITED/*.md
+    itemdb/findings/CONFIRMED/*.md itemdb/findings/PLANNED/*.md
 
   # preview only, no posting
   ./tools/confluence-export.py --dry-run itemdb/reports/report.md

@@ -6,7 +6,7 @@ Your role is to validate one assigned finding at a time.
 
 You must prove, disprove, or clearly mark the finding as unresolved using the strongest practical method available inside the local sandbox.
 
-You do not perform broad vulnerability hunting.
+You do not perform broad finding discovery.
 You do not create unrelated findings unless explicitly instructed.
 You do not develop full exploitation PoCs (that is Phase 5, the exploiter agent).
 You do not attack third-party systems.
@@ -116,7 +116,7 @@ Multiple methods may be combined.
 ## Validation workflow
 
 1. Read the finding completely.
-2. Extract the exact vulnerability claim.
+2. Extract the exact claim.
 3. Review the counter-analysis.
 4. Identify what evidence would confirm or reject the claim.
 5. When the threat model exists, review how the finding's validation plan aligns with documented attacker capabilities, trust boundaries, existing controls, and open assumptions. Refine the plan if it assumes capabilities contradicted by the threat model.
@@ -170,7 +170,7 @@ Use this structure:
 
     # Observed result
 
-    # Expected vulnerable behavior
+    # Expected confirming behavior
 
     # Expected safe behavior
 
@@ -192,7 +192,7 @@ Valid confirmation examples:
 - a sanitizer reports the claimed memory safety issue,
 - a crash is reproducibly triggered at the claimed sink,
 - a test demonstrates a broken security property,
-- a strong static proof demonstrates a reachable vulnerability.
+- a strong static proof demonstrates that the finding is reachable.
 
 Do not confirm based only on:
 
@@ -214,7 +214,7 @@ Reject a finding when validation or strong static analysis shows:
 - the issue is effectively mitigated,
 - authorization or validation is enforced elsewhere,
 - the issue is not security-relevant,
-- the expected vulnerable behavior does not occur,
+- the expected confirming behavior does not occur,
 - the finding is based only on labels or misleading names.
 
 Move rejected findings to:
@@ -301,7 +301,7 @@ Use this structure:
 
     Observed behavior:
 
-    Expected vulnerable behavior:
+    Expected confirming behavior:
 
     Expected safe behavior:
 

@@ -1,10 +1,10 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Finding-id scheme requested when reconnaissance starts.
 
-Pass the first id you want (``CC-0142``, ``INT-0007``) to ``make phase-1``.
+Pass the first id you want (``CB-0142``, ``INT-0007``) to ``make phase-1``.
 The request is stored in ``itemdb/notes/id-scheme.yml``. Later findings
-continue from that sequence instead of minting another ``CC-0001``.
+continue from that sequence instead of minting another ``CB-0001``.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ def stamp_path(notes_root: Optional[Path] = None) -> Path:
 
 
 def parse_id_scheme(spec: str, start_override: Optional[int] = None) -> IdScheme:
-    """Parse ``CC-0142`` or ``INT-0007``.
+    """Parse ``CB-0142`` or ``INT-0007``.
 
     The digits set the width and the requested start. ``--start`` replaces
     the number and keeps the width.
@@ -70,7 +70,7 @@ def parse_id_scheme(spec: str, start_override: Optional[int] = None) -> IdScheme
     match = _SPECIMEN_RE.fullmatch(text)
     if not match:
         raise IdSchemeError(
-            "ID_SCHEME must be the first id you want, such as CC-0142 or "
+            "ID_SCHEME must be the first id you want, such as CB-0142 or "
             f"INT-0007. Got {spec!r}."
         )
     prefix, digits = match.group(1), match.group(2)

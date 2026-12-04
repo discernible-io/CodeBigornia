@@ -37,7 +37,7 @@ Beyond the target-type skills above, load the domain companion skills that apply
 - `.opencode/skills/desktop-mobile-ipc/SKILL.md`
 - `.opencode/skills/ai-llm-security/SKILL.md`
 
-Load only the companions that clearly apply to the target; use their checklists to widen the vulnerability classes you consider, not to create findings from labels alone.
+Load only the companions that clearly apply to the target; use their checklists to widen the finding classes you consider, not to create findings from labels alone.
 
 ## CodeQL signals (conditional)
 
@@ -68,7 +68,7 @@ Avoid drifting into a full-project audit. If you find a promising adjacent file,
 
 ## Goal
 
-Create precise vulnerability hypotheses as Markdown findings under:
+Create precise finding hypotheses as Markdown findings under:
 
     itemdb/findings/PENDING/
 

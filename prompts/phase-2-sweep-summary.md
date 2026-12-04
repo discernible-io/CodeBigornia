@@ -1,6 +1,6 @@
 # CodeCome Phase 2: Sweep Summary (Aggregate Rollup)
 
-You are performing a consolidation pass — NOT a vulnerability hunting pass.
+You are performing a consolidation pass — NOT a finding discovery pass.
 
 The per-file Phase 2 sweep runs have completed. Your job is to read all per-file sweep summaries, consolidate their findings, open questions, and re-run hints into one durable aggregate summary, and also print the same concise summary to the screen.
 
@@ -18,7 +18,7 @@ The `## Selected files` and `## Per-file sweep summaries` sections below this pr
 ## Forbidden actions
 
 - **Do NOT create new findings.** The per-file sweep runs already did that.
-- **Do NOT perform fresh vulnerability hunting.** This is a consolidation pass.
+- **Do NOT perform fresh finding discovery.** This is a consolidation pass.
 - **Do NOT modify existing findings.** You are summarizing, not re-auditing.
 - **Do NOT move findings between status directories.**
 

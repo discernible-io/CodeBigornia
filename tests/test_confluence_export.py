@@ -9,31 +9,31 @@ import confluence_export as cx
 def test_parse_frontmatter_reads_top_level_pairs():
     raw = (
         "---\n"
-        'id: "CC-0001"\n'
-        "status: EXPLOITED\n"
-        'title: "Missing authorization on admin API"\n'
-        "capability:\n"
-        "  effect: read-secrets\n"
-        "  gate: none\n"
+        'id: "CB-0001"\n'
+        "status: PLANNED\n"
+        'title: "Timer started in request process"\n'
+        'goal: "more scalable"\n'
+        "standard:\n"
+        "  heading: One-off work\n"
         "validation:\n"
-        "  status: DONE\n"
+        "  status: CONFIRMED\n"
         "---\n"
         "# Summary\n"
         "\n"
         "body\n"
     )
     fm = cx.parse_frontmatter(raw)
-    assert fm["id"] == "CC-0001"
-    assert fm["status"] == "EXPLOITED"
-    assert fm["title"] == "Missing authorization on admin API"
-    assert fm["effect"] == "read-secrets"
-    assert fm["gate"] == "none"
+    assert fm["id"] == "CB-0001"
+    assert fm["status"] == "PLANNED"
+    assert fm["title"] == "Timer started in request process"
+    assert fm["goal"] == "more scalable"
+    assert fm["heading"] == "One-off work"
     assert "status" in fm
     assert "validation" not in fm or fm.get("validation") == ""
 
 
 def test_strip_frontmatter_removes_block():
-    raw = "---\nid: CC-0001\n---\n# Title\n\nbody\n"
+    raw = "---\nid: CB-0001\n---\n# Title\n\nbody\n"
     assert cx.strip_frontmatter(raw).startswith("# Title")
 
 
@@ -49,22 +49,22 @@ def test_valid_xhtml():
 
 
 def test_derive_title_from_template(tmp_path: Path):
-    path = tmp_path / "CC-0001-missing-auth.md"
+    path = tmp_path / "CB-0001-missing-auth.md"
     path.write_text("x", encoding="utf-8")
     args = Namespace(
-        title_template="[{effect}|{status}] {id}: {title}",
+        title_template="[{goal}|{status}] {id}: {title}",
         title=None,
         title_prefix="",
         title_suffix="",
     )
     fm = {
-        "id": "CC-0001",
-        "effect": "read-secrets",
-        "status": "EXPLOITED",
+        "id": "CB-0001",
+        "goal": "secure and private",
+        "status": "PLANNED",
         "title": "Missing authorization on admin API",
     }
     title = cx.derive_title(args, str(path), h1="Summary", fm=fm)
-    assert title == "[read-secrets|EXPLOITED] CC-0001: Missing authorization on admin API"
+    assert title == "[secure and private|PLANNED] CB-0001: Missing authorization on admin API"
 
 
 def test_derive_title_unknown_fields_are_empty(tmp_path: Path):

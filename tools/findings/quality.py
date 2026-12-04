@@ -1,5 +1,6 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
 
@@ -7,25 +8,13 @@ from pathlib import Path
 from typing import Any
 
 from findings.checks import load_sections, validate_finding
+from findings.constants import (
+    GOAL_LABELS,
+    PHASE2_CORE_SECTIONS,
+    PHASE2_REQUIRED_SECTIONS,
+)
 from findings.frontmatter import load_frontmatter_strict
 
-
-PHASE2_CORE_SECTIONS = [
-    "Summary",
-    "Target context",
-    "Affected code",
-    "Vulnerability hypothesis",
-    "Source-to-sink reasoning",
-    "Attackability / trigger conditions",
-    "Impact",
-    "Validation plan",
-]
-
-PHASE2_REQUIRED_SECTIONS = PHASE2_CORE_SECTIONS + [
-    "Counter-analysis",
-    "Validation result",
-    "Evidence",
-]
 
 _PLACEHOLDER_TEXT = {
     "",
@@ -36,26 +25,24 @@ _PLACEHOLDER_TEXT = {
 }
 
 _TEMPLATE_MARKERS = [
-    "Briefly describe the suspected vulnerability.",
-    "Describe the relevant target type",
-    "List the relevant files",
-    "Explain the suspected vulnerability.",
-    "This section must clearly distinguish what is known from what is assumed.",
-    "Describe the path from attacker-controlled",
-    "Explain how an attacker",
-    "Explain the realistic security impact.",
-    "Describe exactly how to prove or disprove the finding.",
-    "Try to disprove the finding.",
+    "State the gap in one or two sentences",
+    "Cite the section by path and exact heading",
+    "Give the primary location as `path:line`",
+    "Name the essential behavior, contract, or runtime fact",
+    "Answer all three. A finding that cannot answer them stays",
+    "Give the one label from `AGENTS.md`",
+    "Name the check and where it comes from",
+    "This finding has not yet received an independent counter-analysis pass",
 ]
 
 _NON_FINDING_MARKERS = [
-    "does not represent an actual vulnerability",
-    "does not describe a real vulnerability",
-    "does not contain a vulnerability",
-    "no actual vulnerability",
+    "does not represent an actual finding",
+    "does not describe a real finding",
+    "does not contain a finding",
+    "no actual finding",
     "this is a test finding",
     "test finding created to verify",
-    "template system itself does not contain a vulnerability",
+    "template system itself does not contain a finding",
 ]
 
 
@@ -84,7 +71,7 @@ def _scalar_is_populated(data: dict[str, Any], key: str) -> bool:
     value = data.get(key)
     if not isinstance(value, str):
         return False
-    return value.strip().lower() not in _PLACEHOLDER_TEXT | {"unknown", "unclassified"}
+    return value.strip().lower() not in _PLACEHOLDER_TEXT
 
 
 def validate_phase2_finding_quality(path: Path) -> list[str]:
@@ -107,28 +94,41 @@ def validate_phase2_finding_quality(path: Path) -> list[str]:
 
     title = str(data.get("title", "")).strip().lower()
     if title.startswith("test finding") or title.startswith("template test"):
-        errors.append("Phase 2 findings must describe a target vulnerability, not a test/template artifact")
+        errors.append("Phase 2 findings must describe the target, not a test/template artifact")
 
-    for key in ("category", "target_area"):
-        value = str(data.get(key, "")).strip().lower()
-        if value in {"test", "testing", "template"}:
-            errors.append(f"Phase 2 frontmatter field {key} describes a test/template artifact")
+    fingerprint = data.get("fingerprint")
+    if not isinstance(fingerprint, str) or _is_placeholder(fingerprint):
+        errors.append("Phase 2 requires a populated fingerprint")
 
-    for key in ("category", "language", "target_area", "trust_boundary"):
-        if not _scalar_is_populated(data, key):
-            errors.append(f"Phase 2 requires populated frontmatter field: {key}")
+    goal = data.get("goal")
+    if not isinstance(goal, str) or goal not in GOAL_LABELS:
+        errors.append("Phase 2 requires a valid goal label")
 
-    for key in ("files", "sources", "sinks", "assets_at_risk"):
-        if not _list_is_populated(data, key):
-            errors.append(f"Phase 2 requires non-empty frontmatter list: {key}")
+    standard = data.get("standard") if isinstance(data.get("standard"), dict) else {}
+    for key in ("doc", "heading"):
+        if not _scalar_is_populated(standard, key):
+            errors.append(f"Phase 2 requires populated frontmatter field: standard.{key}")
 
-    if not (_list_is_populated(data, "symbols") or _list_is_populated(data, "entry_points")):
-        errors.append("Phase 2 requires at least one symbol or entry point")
+    if not _list_is_populated(data, "locations"):
+        errors.append("Phase 2 requires a non-empty locations list")
+
+    if not _list_is_populated(data, "symbols"):
+        errors.append("Phase 2 requires a non-empty symbols list")
+
+    allowance = data.get("allowance") if isinstance(data.get("allowance"), dict) else {}
+    for key in ("fallback", "generator", "named_consumer"):
+        if not _scalar_is_populated(allowance, key):
+            errors.append(f"Phase 2 requires populated frontmatter field: allowance.{key}")
+
+    check = data.get("check") if isinstance(data.get("check"), dict) else {}
+    for key in ("kind", "named_by", "command", "confirms_when", "rejects_when"):
+        if not _scalar_is_populated(check, key):
+            errors.append(f"Phase 2 requires populated frontmatter field: check.{key}")
 
     sections = load_sections(path)
     combined_sections = "\n".join(str(value) for value in sections.values())
     if _contains_non_finding_marker(combined_sections):
-        errors.append("Phase 2 finding text says it is not an actual target vulnerability")
+        errors.append("Phase 2 finding text says it is not an actual target finding")
 
     for section in PHASE2_REQUIRED_SECTIONS:
         body = sections.get(section)

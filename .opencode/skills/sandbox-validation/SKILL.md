@@ -119,7 +119,7 @@ For every validation attempt, capture:
 - outputs,
 - observed result,
 - expected safe behavior,
-- expected vulnerable behavior,
+- expected confirming behavior,
 - limitations.
 
 Useful evidence files include:
@@ -227,7 +227,7 @@ Capture:
 - tenant/user ids,
 - logs,
 - expected safe response,
-- observed vulnerable response.
+- observed confirming response.
 
 ## CLI validation
 

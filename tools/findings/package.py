@@ -1,5 +1,5 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def validate_finding_id(finding_id: str, *, notes_root: Optional[Path] = None) -
     if scheme is not None and scheme.matches(stripped):
         return stripped
     if not FINDING_ID_STRICT_RE.fullmatch(stripped):
-        raise ValueError(f"Invalid finding id format: {finding_id!r} (expected CC-NNNN)")
+        raise ValueError(f"Invalid finding id format: {finding_id!r} (expected CB-NNNN)")
     return stripped
 
 
@@ -83,7 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Package all itemdb artifacts for a finding into a zip file.",
     )
 
-    parser.add_argument("finding", help="Finding ID (e.g. CC-0001)")
+    parser.add_argument("finding", help="Finding ID (e.g. CB-0001)")
     parser.add_argument(
         "--dry-run",
         action="store_true",

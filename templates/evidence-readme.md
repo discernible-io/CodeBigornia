@@ -67,9 +67,9 @@ Include relevant stdout, stderr, logs, crash traces, sanitizer output, HTTP resp
 
 For large outputs, reference separate files instead of pasting everything here.
 
-# Expected vulnerable behavior
+# Expected confirming behavior
 
-Describe the behavior that would confirm the vulnerability.
+Describe the behavior that would confirm the finding.
 
 # Expected safe behavior
 

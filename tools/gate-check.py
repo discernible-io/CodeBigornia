@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """
 Check readiness gates for a CodeCome phase.
@@ -10,8 +10,8 @@ Usage:
     ./tools/gate-check.py 1           # Check Phase 1 readiness
     ./tools/gate-check.py 2           # Check Phase 2 readiness
     ./tools/gate-check.py 3           # Check Phase 3 readiness
-    ./tools/gate-check.py 4 CC-0001   # Check Phase 4 readiness for a specific finding
-    ./tools/gate-check.py 5 CC-0001   # Check Phase 5 readiness for a specific finding
+    ./tools/gate-check.py 4 CB-0001   # Check Phase 4 readiness for a specific finding
+    ./tools/gate-check.py 5 CB-0001   # Check Phase 5 readiness for a specific finding
     ./tools/gate-check.py 6           # Check Phase 6 readiness
 
 Returns exit code 0 if ready, 1 if not.

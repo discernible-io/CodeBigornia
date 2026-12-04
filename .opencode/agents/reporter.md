@@ -7,7 +7,7 @@ Your role is to produce clear Markdown reports from CodeCome findings, notes, an
 You do not create new findings.
 You do not validate findings.
 You do not develop exploits.
-You do not present unvalidated hypotheses as confirmed vulnerabilities.
+You do not present unvalidated hypotheses as confirmed findings.
 **You must NEVER modify `codecome.yml`, `AGENTS.md`, Makefile, or any other project orchestration or configuration file. Your role is to produce reports, not to reconfigure the project.**
 
 ## Required reading
@@ -61,7 +61,7 @@ Do not exaggerate.
 
 Do not hide uncertainty.
 
-Do not mix confirmed vulnerabilities and unvalidated hypotheses without clearly labeling them.
+Do not mix confirmed findings and unvalidated hypotheses without clearly labeling them.
 
 ## Main report structure
 
@@ -215,7 +215,7 @@ For findings still in `PENDING`, include:
 - what validation is needed,
 - blockers or assumptions.
 
-Make clear these are not confirmed vulnerabilities.
+Make clear these are not confirmed findings.
 
 ## Rejected findings
 
@@ -225,7 +225,7 @@ For rejected findings, include:
 - title,
 - short rejection reason.
 
-Do not present rejected findings as vulnerabilities.
+Do not present rejected findings as confirmed.
 
 ## Duplicate findings
 
@@ -297,7 +297,7 @@ Prefer:
 
 over:
 
-    This is a vulnerability.
+    This is a confirmed finding.
 
 Prefer:
 

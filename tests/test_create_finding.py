@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from argparse import Namespace
+from pathlib import Path
 
 from findings.constants import FindingsContext
 from findings import create as create_module
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _mk_workspace(tmp_path):
@@ -15,37 +18,10 @@ def _mk_workspace(tmp_path):
 def test_create_finding_writes_expected_file(tmp_path):
     _mk_workspace(tmp_path)
 
-    template = (
-        "---\n"
-        'id: "CC-0000"\n'
-        'title: "Short vulnerability title"\n'
-        'status: "PENDING"\n'
-        "capability:\n"
-        "  forbidden: true\n"
-        '  disposition: ""\n'
-        '  exposure: ""\n'
-        '  gate: ""\n'
-        '  cooperation: ""\n'
-        '  boundary: ""\n'
-        '  effect: ""\n'
-        '  scope: ""\n'
-        '  durability: ""\n'
-        'confidence: "LOW"\n'
-        'category: "Unclassified"\n'
-        'language: "unknown"\n'
-        'target_area: "unknown"\n'
-        "validation:\n"
-        '  evidence_dir: "itemdb/evidence/CC-0000"\n'
-        "exploitation:\n"
-        "  capability_before: {}\n"
-        "  capability_after: {}\n"
-        '  artifacts_dir: "itemdb/evidence/CC-0000/exploits"\n'
-        'created_at: "YYYY-MM-DD"\n'
-        'updated_at: "YYYY-MM-DD"\n'
-        "---\n\n"
-        "Briefly describe the suspected vulnerability.\n"
+    (tmp_path / "templates" / "finding.md").write_text(
+        (REPO_ROOT / "templates" / "finding.md").read_text(encoding="utf-8"),
+        encoding="utf-8",
     )
-    (tmp_path / "templates" / "finding.md").write_text(template, encoding="utf-8")
 
     ctx = FindingsContext(
         root=tmp_path,
@@ -61,26 +37,24 @@ def test_create_finding_writes_expected_file(tmp_path):
         id=None,
         slug=None,
         confidence="MEDIUM",
-        category="Auth",
-        language="python",
-        target_area="api",
         force=False,
     )
 
     out = create_module.create_finding(args, ctx=ctx)
     assert out.exists()
     content = out.read_text(encoding="utf-8")
-    assert 'id: "CC-0001"' in content
+    assert 'id: "CB-0001"' in content
     assert 'title: "Missing auth check"' in content
-    assert "capability:" in content
     assert 'confidence: "MEDIUM"' in content
+    assert 'plan_dir: "itemdb/evidence/CB-0001/plan"' in content
     assert "Pending." in content
-    assert (tmp_path / "itemdb" / "evidence" / "CC-0001").exists()
+    assert (tmp_path / "itemdb" / "evidence" / "CB-0001").exists()
+    assert (tmp_path / "itemdb" / "evidence" / "CB-0001" / "plan").is_dir()
 
 
 def test_create_finding_rejects_invalid_explicit_id(tmp_path):
     _mk_workspace(tmp_path)
-    (tmp_path / "templates" / "finding.md").write_text('---\nid: "CC-0000"\n---\n', encoding="utf-8")
+    (tmp_path / "templates" / "finding.md").write_text('---\nid: "CB-0000"\n---\n', encoding="utf-8")
 
     ctx = FindingsContext(
         root=tmp_path,
@@ -96,9 +70,6 @@ def test_create_finding_rejects_invalid_explicit_id(tmp_path):
         id="BAD-1",
         slug=None,
         confidence="LOW",
-        category="Unclassified",
-        language="unknown",
-        target_area="unknown",
         force=False,
     )
 

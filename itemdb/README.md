@@ -2,7 +2,7 @@
 
 `itemdb/` is the file-based database used by CodeCome.
 
-It stores reconnaissance notes, vulnerability findings, validation evidence, reports, and generated indexes.
+It stores reconnaissance notes, findings, validation evidence, reports, and generated indexes.
 
 The initial PoC intentionally uses plain Markdown files instead of a database.
 
@@ -156,19 +156,16 @@ It should include:
 
 ## License
 
-CodeCome is dual-licensed under your choice of:
+CodeBigornia is licensed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`).
 
-- GNU General Public License version 3 or later (`GPL-3.0-or-later`), or
-- GNU Affero General Public License version 3 or later (`AGPL-3.0-or-later`).
-
-SPDX expression: `GPL-3.0-or-later OR AGPL-3.0-or-later`.
+SPDX expression: `GPL-3.0-or-later`.
 
 The files under `templates/sandboxes/` are an exception: they are
 licensed under the **MIT License** so they can be copied into user
 workspaces without imposing copyleft obligations on those user
 projects.
 
-See `LICENSE`, `AGPL-LICENSE`, `templates/sandboxes/LICENSE`, and
+See `LICENSE`, `templates/sandboxes/LICENSE`, and
 `NOTICE`. Contributions are accepted under the terms described in
 `CONTRIBUTING.md`.
 

@@ -8,7 +8,7 @@ The finding is the central unit of work in CodeCome.
 
 ## Purpose
 
-A finding must describe a concrete vulnerability hypothesis or confirmed vulnerability in a way that is:
+A finding must describe a concrete hypothesis or a confirmed result in a way that is:
 
 - precise,
 - reviewable,
@@ -60,7 +60,7 @@ Rules:
 - Use four digits for the numeric id.
 - Use lowercase slugs.
 - Use hyphens instead of spaces.
-- Derive the slug from a short vulnerability-style title.
+- Derive the slug from a short finding-style title.
 - Do not necessarily derive it directly from the raw finding description.
 - Keep the slug concise: favor 8 words or fewer.
 - Include the product surface when it helps locate the finding mentally.
@@ -89,7 +89,7 @@ Minimum fields:
 
     ---
     id: "CC-0001"
-    title: "Short vulnerability title"
+    title: "Short finding title"
     fingerprint: ""
     status: "PENDING"
     capability:
@@ -167,7 +167,7 @@ Examples:
 
 Rules:
 
-- Use a lowercase vulnerability class token (for example `authz`, `sqli`,
+- Use a lowercase finding class token (for example `authz`, `sqli`,
   `xss`, `ssrf`, `memsafety`, `deser`, `crypto`, `secrets`, `config`).
 - Use the repository-relative path of the file that holds the root cause,
   and the function, method, route, or configuration key after `#`.
@@ -228,7 +228,7 @@ Rules:
 ## CWE classification
 
 The `cwe` frontmatter field holds a list of CWE ids that best match the
-vulnerability. Use the most specific id first; broader parents may
+finding. Use the most specific id first; broader parents may
 follow.
 
 Example:
@@ -316,7 +316,7 @@ and availability-only `deny` unless another fix-now rule matches).
 7. Say how much is affected (one-object through fleet).
 8. Say whether it happens once, persists, or reexecutes.
 9. Record whether each victim must be steered (`aimed` vs `ambient`). Do not demote the outcome for it.
-10. A permitted action is not a vulnerability (`forbidden: false`).
+10. A permitted action is not a finding (`forbidden: false`).
 11. Destroying data is not the same as denying service (`destroy` vs `deny`).
 12. Skipping a security control is `bypass-control`, not an ordinary field write.
 
@@ -345,7 +345,7 @@ Every finding must include these sections:
     # Summary
     # Target context
     # Affected code
-    # Vulnerability hypothesis
+    # Finding hypothesis
     # Source-to-sink reasoning
     # Attackability / trigger conditions
     # Impact

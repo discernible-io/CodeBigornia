@@ -1,62 +1,364 @@
-# CodeCome Agent Instructions
+# CodeBigornia Agent Instructions
 
-You are working inside a CodeCome vulnerability research workspace.
+You are working inside a CodeBigornia workspace.
 
-CodeCome is an AI-assisted vulnerability research workflow. Its purpose is to help inspect source code, identify attack surfaces, create structured vulnerability hypotheses, perform counter-analysis, validate findings inside a sandbox, and produce reviewable Markdown reports.
+CodeBigornia audits the service repository under `src/` against the standards in `standards/`. It writes findings, evidence, remediation plans, and a report as files a human can review.
 
 ## Prime directive
 
-Produce durable artifacts.
+Produce durable artifacts. A claim that a rule is broken is written to a file under `itemdb/`, not left in chat history or run output.
 
-Important security claims must be written to files under `itemdb/`, not left only in chat history or transient run output.
+A finding is one violated rule: a standard section, a file and line, a fingerprint of the root cause, and the check that confirms or rejects it. File gaps. Do not file redesigns. A large architecture change is a Phase 6 rollup of the confirmed findings filed under one fingerprint.
 
 ## Workspace layout
 
 - `codecome.yml`: project configuration and audit settings.
-- `src/`: target source code to audit.
-- `sandbox/`: sandboxed execution and validation environment.
-- `itemdb/`: file-based finding database, notes, reports, and evidence.
-- `itemdb/notes/`: reconnaissance notes and target model.
-- `itemdb/findings/PENDING/`: candidate findings requiring validation.
-- `itemdb/findings/NEEDS_VALIDATION/`: source-grounded leads blocked on external facts that cannot be checked from the repository or sandbox.
-- `itemdb/findings/CONFIRMED/`: validated findings with evidence.
-- `itemdb/findings/EXPLOITED/`: confirmed findings with demonstrated real-world impact.
-- `itemdb/findings/REJECTED/`: disproven or non-actionable findings.
-- `itemdb/findings/DUPLICATE/`: duplicate findings.
-- `itemdb/evidence/`: validation evidence, grouped by finding id.
-- `itemdb/reports/`: generated Markdown reports.
-- `runs/`: run prompts, summaries, and transcripts when available.
+- `src/`: target service to audit.
+- `standards/`: the standards the target is judged against. Not edited during an audit.
+- `sandbox/`: environment where checks run.
+- `itemdb/notes/`: target profile and applicability.
+- `itemdb/findings/PENDING/`: candidate gaps.
+- `itemdb/findings/NEEDS_VALIDATION/`: gaps blocked on deployed-tier data or a measurement.
+- `itemdb/findings/CONFIRMED/`: gaps a check has shown.
+- `itemdb/findings/PLANNED/`: confirmed gaps with an accepted remediation plan.
+- `itemdb/findings/REJECTED/`: disproven or out-of-scope findings.
+- `itemdb/findings/DUPLICATE/`: findings merged into a canonical finding.
+- `itemdb/evidence/<finding-id>/`: check output. `plan/` holds the remediation plan.
+- `itemdb/reports/`: report, proposed `TODO.md` rows, decision drafts.
+- `runs/`: run summaries.
 - `templates/`: required Markdown templates.
-- `tools/`: helper scripts.
-- `.opencode/agents/`: specialized agent definitions.
-- `.opencode/skills/`: reusable skills.
+- `examples/`: worked examples. Not part of an audit.
+- `tools/`, `prompts/`, `.opencode/`: harness code, phase prompts, agents, and skills.
+
+## Standards source
+
+The standards are the files under `standards/` in this repository. `standards/README.md` records where they came from and at which commit.
+
+1. Judge the target against `standards/` as it is in this checkout. Record the harness commit and the source commit from `standards/README.md` § Source in `itemdb/notes/applicability.md`.
+2. When the target vendors or pins its own copy of the standards, record that copy's commit and how the target consumes it in the same note. Do not file a finding against a heading that the two versions state differently. List the heading under open questions in the run summary.
+3. Cite a rule as a path and a heading: `standards/coding-standard.md` § One implementation. The heading is copied exactly.
+4. Cite the decision that explains the rule when one exists: `standards/decisions/use-one-implementation-per-behavior.md`.
+5. Do not copy standards text into a finding, an evidence file, or a report. State the rule in one sentence of your own and cite the heading. The file under `standards/` stays the only owner of its text.
+6. Do not edit `standards/` during an audit. A rule that looks wrong is an open question in the run summary.
+
+`docs/` is the harness manual. A finding never cites it.
 
 ## General rules
 
-1. Do not modify target source code under `src/` unless explicitly instructed.
-2. **Never modify project orchestration or configuration files (`codecome.yml`, `AGENTS.md`, Makefile, `.opencode/` configs, etc.) unless explicitly instructed. Your role is to audit or validate the target, not to reconfigure the project.**
-3. Prefer reading and analyzing before writing.
-3. Do not create vague findings.
-4. Do not mark a finding as confirmed without evidence.
-5. Always distinguish hypothesis from confirmed vulnerability.
-6. Always include counter-analysis for every finding.
-7. Always include a validation plan for every finding.
-8. Store validation evidence under `itemdb/evidence/<finding-id>/`.
-9. Keep findings reviewable by humans.
-10. Use precise file paths, function names, symbols, routes, commands, or configuration keys whenever possible.
-11. If a target-specific skill applies, use it, but keep the core workflow target-agnostic.
-12. Do not rely only on filenames, comments, benchmark labels, or directory names to claim a vulnerability.
-13. NEVER use the absolute path `/tmp/` for any temporary files, downloads, or operations. The sandbox will reject `/tmp/`. Always use the workspace-relative `tmp/` directory.
+1. Do not modify anything under `src/`. Phase 5 writes a plan. It does not apply it.
+2. Never modify project orchestration or configuration files (`codecome.yml`, `AGENTS.md`, `Makefile`, `.opencode/` configs) unless explicitly instructed.
+3. Read and analyze before writing.
+4. One finding states one violated rule. Split a finding that cites two sections.
+5. Every finding carries one goal label from [Goal labels](#goal-labels).
+6. Every finding names the check that confirms or rejects it.
+7. Every finding includes counter-analysis.
+8. Do not mark a finding `CONFIRMED` without evidence under `itemdb/evidence/<finding-id>/`.
+9. Use exact file paths, line numbers, symbols, routes, commands, and configuration keys.
+10. Do not claim a gap from a filename, a comment, or a directory name. Read the code.
+11. Never use the absolute path `/tmp/`. Use the workspace-relative `tmp/` directory.
 
-## Local quality gate (no CI)
+## Goal labels
 
-This repository currently relies on local developer checks instead of CI.
+The label comes from the standard section that is broken. Find the section in this table and use its label. Each section appears in one row. A sub-section that is not listed carries the label of the section above it. A document listed without a section gives its label to every section in it.
 
-Before committing or pushing changes, run:
+| Label | Sections that carry it | The finding must show |
+| --- | --- | --- |
+| `easier to maintain` | `standards/documentation-standard.md` § One owner per fact, § Service-relative links, § Consuming standards distribution, § Per-repository TODO and host summaries; `standards/configuration-standard.md` § Secrets and environment variables | The second owner of the fact, the link that does not resolve from the service root, the vendored copy that disagrees with its pin, the second backlog, or the setting kept outside the source the section assigns it |
+| `easier to understand` | `standards/coding-standard.md` § Names, § HTTP API access documentation; `standards/documentation-standard.md` § Decisions | The name and what the caller actually gets, the route and the access tier its contract states, or the decision file and the required part it lacks |
+| `more scalable` | `standards/coding-standard.md` § State a second instance must see, § One-off work | The state a second instance cannot see, or the job a second instance repeats |
+| `cheaper to run` | `standards/cicd-deployment-standard.md` § Production container images: slim Node runtimes, § Maintenance | The extra thing that is paid for and never used, by name: the tooling the runtime image ships and never runs, or the host images that nothing prunes |
+| `safe to change` | `standards/coding-standard.md` § One implementation, § Shared contracts, § Tests, § Deterministic test process, § Rust quality gates, § TypeScript and published packages; `standards/configuration-standard.md` § Tier files, § Generated `METHOD_PERMISSION_MAP`; `standards/cicd-deployment-standard.md` § Pull request verification, § One deploy at a time, § Deployment-time API test suite; `standards/test-constitution.md`; `standards/funnel-standard.md` § How to test | The second implementation, the outcome with no test, the contract change that breaks a consumer, the gate that does not run before merge, the key missing from one tier file, or the deploy that a newer run can cancel |
+| `operable when it fails` | `standards/coding-standard.md` § Deadlines, § Shutdown; `standards/logging-standard.md` § Cause fields, § Request logs, § Error contract; `standards/configuration-standard.md` § Validation, § Resolved startup snapshot (required); `standards/cicd-deployment-standard.md` § Startup configuration logging (requirements), § H. systemd linger (containers survive session logout); `standards/allowed-fallback-standard.md` | The failure an operator cannot diagnose or recover from: the outbound call with no deadline, the log line without its cause, the missing snapshot, the stop signal that is not handled, the switch that is not logged, or the deploy that does not enable linger |
+| `same shape across services` | `standards/vocabulary-standard.md`; `standards/error-handling-standard.md` § Response, § Error codes, § Silent login; `standards/configuration-standard.md` § Portable rules (every surface), § Priority order (effective value per key); `standards/logging-standard.md` § SDK logger, § Other surfaces; `standards/cicd-deployment-standard.md` § Current deployment topology, § Workflow env, § Host runtime: secrets and TLS certificates; `standards/funnel-standard.md` § Product step ladder, § Required fields on every emit, § Attribution, § Sibling emit contract | The place where this service differs from the shared form: the second word, the third tier name, the error body or code, the setting read outside the configuration module, the workflow or host layout that departs from the topology, or the funnel emit without a required field |
+| `smaller surface` | `standards/coding-standard.md` § Unused code, § Code workflow gates; `standards/cicd-deployment-standard.md` § Unused direct dependencies | The file, export, flag, or dependency and the search that finds no caller, or the check workflow and the permission, credential, or time limit it leaves open |
+| `reproducible artifact` | `standards/coding-standard.md` § Pinned build inputs; `standards/cicd-deployment-standard.md` § Pin third-party actions, § Image tags, § Lockfile overrides, § SBOM and build provenance, § Minimum package age, § Libraries published to npm | The unpinned input and the build step that resolves it, the install that runs before the package-age gate, or the published artifact with no record of the commit that built it |
+| `secure and private` | `standards/cicd-deployment-standard.md` § Secret scanning with Gitleaks, § Audit production dependencies, § Scan pushed images with Trivy; `standards/logging-standard.md` § Redaction; `standards/coding-standard.md` § When a route must be privileged; `standards/funnel-standard.md` § Privacy / cookies (hard rule) | The scan step that is missing or does not block, the secret value that reaches a log, the capability route with no authorization scope, or the stored visitor identifier |
+
+A section that is not in this table has no label. Do not invent one and do not file the finding. List the section under open questions in the run summary.
+
+## Out of scope
+
+Reject these in Phase 3. Do not file them in Phase 2.
+
+- Vulnerability research and exploit development. The `secure and private` label reports a broken rule in the sections listed for it and nothing else. Any other security lead belongs in a CodeCome audit.
+- CVSS, severity words, or a capability taxonomy.
+- Product features.
+- A proposal whose only support is that the code would be cleaner, more modern, or probably faster.
+- A proposal larger than one violated rule. Shrink it to the gap or reject it.
+
+## Core phases
+
+### Phase 1: Profile and applicability
+
+Goal: know what the target is and which standards bind it.
+
+Create or update:
+
+- `itemdb/notes/target-profile.md`: consumer type, stack, entry points, modules.
+- `itemdb/notes/applicability.md`: harness commit and standards source commit, the row chosen from `standards/documentation-standard.md` § Applicability matrix, and one line per standard: applies, N/A, or alternate, with the reason.
+- `itemdb/notes/build-model.md`: lockfiles, toolchain files, build commands, CI workflows.
+- `itemdb/notes/execution-model.md`: processes, timers, stop-signal handling, state stores.
+- `itemdb/notes/contracts.md`: OpenAPI, ABI, golden files, package exports.
+- `itemdb/notes/allowances.md`: the allowed fallbacks in use, each generated output and its generator, each export and its named consumer.
+- `itemdb/notes/validation-model.md`: for each applicable section, the check the standard or its decision names and whether the target has it.
+- `itemdb/notes/interesting-files.md`
+- `itemdb/notes/file-risk-index.yml`
+- `itemdb/notes/sandbox-plan.md`
+
+Score with the matrix before calling anything a gap. Do not create findings in Phase 1.
+
+### Phase 2: Gap hypotheses
+
+Goal: file precise candidate gaps under `itemdb/findings/PENDING/`.
+
+Each finding:
+
+- uses `templates/finding.md`,
+- cites the standard section by path and heading,
+- gives the location as `path:line`,
+- carries the fingerprint of the root cause,
+- carries one goal label,
+- names the check that confirms it and the result that rejects it,
+- answers the three allowance questions or marks them for Phase 3.
+
+Before creating a finding, search every status directory for the same fingerprint. Add the new location to that finding instead of filing a second one.
+
+Do not file a finding against a standard that `applicability.md` marks N/A.
+
+### Phase 3: Counter-analysis
+
+Goal: disprove weak findings.
+
+For each finding under `PENDING`, move it to `REJECTED` when any of these holds:
+
+- the cited standard is N/A for this consumer type,
+- the heading does not exist in `standards/`, or the section does not state the rule claimed,
+- `standards/allowed-fallback-standard.md` permits the second path, and at most one path runs in that context,
+- the symbol is generated and its generator still emits it,
+- a named consumer exists for the export or deep import,
+- the finding is out of scope ([Out of scope](#out-of-scope)).
+
+Merge findings that share a fingerprint. Keep the most complete one as canonical, add the other locations to it, and move the others to `DUPLICATE`.
+
+Move a finding to `NEEDS_VALIDATION` when confirming it needs data from a deployed tier or a measurement that the workspace cannot produce. Populate the `needs_validation` block.
+
+Do not reject a finding because the check is hard to run, because no automated gate exists, or because the fix is unwelcome. Lower confidence and improve the check instead.
+
+### Phase 4: Validation
+
+Goal: confirm or reject one finding.
+
+Choose the check in this order:
+
+1. the check the standard section names,
+2. the check its decision names under Consequences,
+3. a script, test, or CI job already in the target that enforces the rule.
+
+Check kinds: `search`, `test`, `openapi-diff`, `ci-script`.
+
+Run the check in `sandbox/` or read-only against `src/`. Record the commands and output under `itemdb/evidence/<finding-id>/`.
+
+- The check shows the violation: move the finding to `CONFIRMED`.
+- The check passes: move the finding to `REJECTED`.
+- No check exists in any of the three places: record a search or a read of the cited location that another reviewer can repeat. The finding is confirmed only when that observation shows the violation. Its confirmed output is one proposed `TODO.md` row that states the gap and names the missing gate.
+
+### Phase 5: Remediation planning
+
+Goal: plan the smallest change that restores the invariant for one confirmed finding.
+
+- Write the plan under `itemdb/evidence/<finding-id>/plan/README.md`.
+- Name each file the change touches and the check that passes afterward.
+- Do not add a dependency, a feature, or a refactor the invariant does not need.
+- Do not edit `src/`.
+
+A module is a package, a service entry point, or a first-level source directory recorded in `target-profile.md`. A change crosses a module boundary when it touches more than one module, or changes something another module or repository consumes: an export, an OpenAPI operation, an ABI, golden bytes, a configuration key, a CI workflow.
+
+A human accepts any change that crosses a module boundary. Until that acceptance is recorded, the finding stays in `CONFIRMED` with `remediation.status: "PROPOSED"`. Never fill `remediation.accepted_by` with a person's name yourself.
+
+A finding moves to `PLANNED` only when its plan is accepted. This phase does not build an exploit and does not demonstrate impact.
+
+### Phase 6: Reporting
+
+Goal: a report the service can apply.
+
+- Group `CONFIRMED` and `PLANNED` findings by fingerprint. A cluster is the canonical finding, the findings merged into it, and every location they list.
+- Write one proposed `TODO.md` row per open cluster. Match the shape of the target's `TODO.md`.
+- Write a `decisions/<verb-phrase>.md` draft only when the cluster is a new architectural choice under `standards/documentation-standard.md` § Decisions. A gap the standard already decides gets a row, not a decision.
+- A decision draft names the standard section that owns the rule. The report gives the link line to add where the rule is owned.
+- Do not write into `src/`. A human applies the rows and the drafts.
+
+The report includes: target summary, standards source commit, applicability, clusters with evidence references, proposed `TODO.md` rows, decision drafts, rejected and duplicate summary, limitations.
+
+## Finding format
+
+`templates/finding.md` is the skeleton. This section owns the meaning of its fields.
+
+File name: `CB-0001-short-slug.md`. Lowercase slug, eight words or fewer. Ids are never reused or changed.
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `title` | Stable id. The title states the violated rule at the location |
+| `fingerprint` | Root cause. See [Fingerprint](#fingerprint) |
+| `status` | One of [Status values](#status-values). Equals the directory name |
+| `confidence` | One of [Confidence levels](#confidence-levels) |
+| `goal` | One label from [Goal labels](#goal-labels) |
+| `standard.doc`, `standard.heading` | Path under `standards/` and the exact heading |
+| `standard.decision` | Decision file that explains the rule, or empty |
+| `locations` | `path:line` entries under `src/`. The first is the primary location. Merged findings add theirs |
+| `symbols` | Functions, routes, jobs, keys, or exports involved |
+| `allowance.fallback` | Why `standards/allowed-fallback-standard.md` does or does not permit this path |
+| `allowance.generator` | Whether a generator emits the symbol, and which |
+| `allowance.named_consumer` | The named consumer, or where none was found |
+| `check.kind` | `search`, `test`, `openapi-diff`, or `ci-script` |
+| `check.named_by` | The citation or target file that names the check, or `none` |
+| `check.command` | The exact command |
+| `check.confirms_when`, `check.rejects_when` | The observable result for each outcome |
+| `needs_validation` | `blockers`, `local_check`, `owner_check`. Required for `NEEDS_VALIDATION` |
+| `validation.status` | `NOT_STARTED`, `CONFIRMED`, `REJECTED`, or `BLOCKED` |
+| `validation.methods` | Check kinds actually run |
+| `validation.missing_gate` | The gate that does not exist. Required at `CONFIRMED` when `check.named_by` is `none` |
+| `remediation.status` | `NOT_STARTED`, `PROPOSED`, `ACCEPTED`, or `DECLINED` |
+| `remediation.crosses_module_boundary` | `true` or `false` once Phase 5 has run |
+| `remediation.accepted_by`, `remediation.accepted_at` | The person and date. Required when the change crosses a module boundary |
+
+All three `allowance` fields are answered before a finding leaves Phase 3.
+
+Required sections, in this order. Write `Pending.` in a section that a later phase fills.
+
+    # Summary
+    # Standard section
+    # Location
+    # What is wrong
+    # Allowance check
+    # Goal
+    # Check
+    # Counter-analysis
+    # Validation result
+    # Evidence
+    # Remediation plan
+    # Notes
+
+### Fingerprint
+
+The fingerprint names the root cause. Two findings with the same root cause have the same fingerprint, whatever their wording or location.
+
+    <rule>:<path>[#<symbol>][:<qualifier>]
+
+- `<rule>` is the standard file stem without `-standard`, a slash, and the heading anchor: `coding/one-implementation`.
+- `<path>` and `<symbol>` name the code whose change restores the invariant: the implementation to keep, the reader that is bypassed, the entry point that starts the timer. Call sites that show the same cause are `locations`, not new fingerprints.
+- `<qualifier>` separates two different root causes in one symbol.
+- No whitespace. No line numbers. The fingerprint does not change when the finding is moved, retitled, or revalidated.
+
+Examples:
+
+    coding/one-off-work:src/app.js#sweepExpiredHolds
+    coding/one-implementation:src/utils/validate.js#isValidOrderRef
+    configuration/portable-rules-every-surface:src/config/index.js#get:bypassed
+
+Two live findings (`PENDING`, `NEEDS_VALIDATION`, `CONFIRMED`, `PLANNED`) do not share a fingerprint. `DUPLICATE` and `REJECTED` findings may carry the fingerprint of their canonical finding.
+
+## Finding quality bar
+
+A finding answers all six:
+
+- Which standard section is broken?
+- Where is the code?
+- What essential behavior, contract, or runtime fact is wrong?
+- Why is the existing allowance (fallback, generator, named consumer) insufficient?
+- Which goal does the fix serve?
+- What check confirms or rejects it?
+
+Do not create findings like:
+
+> The config handling could be cleaner and should be refactored into a provider.
+
+Create findings like:
+
+> `src/app.js:41` starts `sweepExpiredHolds` on a timer in the process that serves requests, so each instance repeats the sweep (`standards/coding-standard.md` § One-off work).
+
+## Confidence levels
+
+- `LOW`: plausible; the allowance questions are open.
+- `MEDIUM`: the code at the location matches the claim; an allowance or applicability question is open.
+- `HIGH`: the code matches and no allowance applies; the check has not run.
+- `CONFIRMED`: the check has run and the evidence is on disk.
+
+`CONFIRMED` confidence requires status `CONFIRMED` or `PLANNED`.
+
+## Status values
+
+Use only:
+
+- `PENDING`
+- `NEEDS_VALIDATION`
+- `CONFIRMED`
+- `PLANNED`
+- `REJECTED`
+- `DUPLICATE`
+
+`PLANNED` means a confirmed gap with an accepted remediation. It is the last status in an audit. The gap closes when the service applies the change and a later audit's check passes.
+
+A `NEEDS_VALIDATION` finding names the missing fact in `needs_validation.blockers` and gives a `local_check` or an `owner_check`. It returns to `PENDING` when the fact is supplied, or moves to `REJECTED` when the fact disproves it.
+
+## Evidence rules
+
+Every finding that Phase 4 decides has `itemdb/evidence/<finding-id>/README.md`. It records:
+
+- the date,
+- the target commit and the standards commit,
+- the check, and the citation or file that names it,
+- the exact commands,
+- the output, or the files that hold it,
+- the conclusion: `CONFIRMED` or `REJECTED`, and why.
+
+Add when they apply:
+
+- `check-output.txt`: raw command output.
+- `todo-row.md`: the proposed `TODO.md` row. Required when no check exists.
+- `openapi.diff`, test output, CI script output.
+
+Every `PLANNED` finding also has `itemdb/evidence/<finding-id>/plan/README.md`. It records the invariant, each file to change, whether the change crosses a module boundary, who accepted it and when, and the check that passes afterward.
+
+A Phase 3 rejection needs no evidence directory. Its reason and citations go in `# Counter-analysis`.
+
+Evidence shows what was observed. Do not paste standards text into it.
+
+## Validation safety rules
+
+- Run checks in `sandbox/` or read-only against `src/`.
+- Do not contact a deployed tier, a third-party system, or a chain endpoint.
+- Do not read or copy secrets. Record that a secret is present or absent, never its value.
+- Do not run a command that changes the target repository, its remotes, or its deployments.
+
+## Phase handoff protocol
+
+The user drives each phase with `make`. Nothing advances on its own.
+
+    make phase-1
+    make phase-2
+    make phase-3
+    make phase-4 FINDING=CB-0001
+    make phase-5 FINDING=CB-0001
+    make phase-6
+
+| Phase | Ready when |
+| --- | --- |
+| 1 | `src/` contains the target |
+| 2 | `itemdb/notes/target-profile.md` and `itemdb/notes/applicability.md` exist |
+| 3 | At least one finding is in `PENDING` |
+| 4 | The named finding is in `PENDING`, or in `NEEDS_VALIDATION` with its blocking fact supplied |
+| 5 | The named finding is in `CONFIRMED` and its evidence exists |
+| 6 | At least one finding exists in any status |
+
+## Run summaries
+
+Write a short run summary under `runs/` from `templates/run-summary.md`: date, phase, goal, files read, files created or modified, findings created or moved, assumptions, open questions, next step.
+
+## Local quality gate
+
+Before committing changes to the harness itself, run:
 
     make tests
-
-This command runs `pytest` for `tests/` and then validates finding frontmatter using `tools/check-frontmatter.py`.
 
 ## Allowed write locations
 
@@ -70,406 +372,10 @@ Unless explicitly instructed otherwise, write only under:
 - `tmp/`
 - `.opencode/`
 
-**IMPORTANT SANDBOX RULE:** Never use the absolute path `/tmp/` in any tool or shell command, as it will be rejected by the OpenCode sandbox. Instead, always use the workspace-relative `tmp/` directory for temporary files, downloads, or scratch space.
-
-Do not write into `src/` except for temporary instrumentation when explicitly authorized.
-
-## Target-agnostic mindset
-
-The target under `src/` may be:
-
-- a web application,
-- a backend service,
-- a CLI tool,
-- a library,
-- a benchmark corpus,
-- infrastructure-as-code,
-- a mobile project,
-- a desktop app,
-- a firmware tree,
-- or a mixed repository.
-
-During reconnaissance, infer the target model before reporting vulnerabilities.
-
-## Core phases
-
-### Phase 1: Target reconnaissance
-
-Goal: understand the target.
-
-Create or update these files:
-
-- `itemdb/notes/target-profile.md`
-- `itemdb/notes/attack-surface.md`
-- `itemdb/notes/build-model.md`
-- `itemdb/notes/execution-model.md`
-- `itemdb/notes/trust-boundaries.md`
-- `itemdb/notes/data-flow.md`
-- `itemdb/notes/validation-model.md`
-- `itemdb/notes/interesting-files.md`
-- `itemdb/notes/security-assumptions.md`
-- `itemdb/notes/threat-model.md`
-- `itemdb/notes/file-risk-index.yml`
-- `itemdb/notes/sandbox-plan.md`
-
-Do not create findings during reconnaissance unless there is an extremely obvious, high-confidence, security-relevant issue.
-
-### Phase 2: Hypothesis generation
-
-Goal: create precise candidate findings.
-
-Write findings under:
-
-- `itemdb/findings/PENDING/`
-
-Each finding must:
-
-- use the template from `templates/finding.md` when available,
-- have a stable id,
-- identify affected code,
-- describe source-to-sink or trust-boundary reasoning,
-- explain attackability,
-- explain impact,
-- include validation plan,
-- include counter-analysis placeholder,
-- carry a stable root-cause `fingerprint` (see the `finding-format` skill),
-- avoid generic claims.
-
-Before creating a finding, search all status directories for an existing
-finding with the same `fingerprint`; update or extend it instead of filing
-a duplicate.
-
-Domain companion skills (for example `web-protocol-auth`,
-`core-attack-classes`, `memory-safety-binary`, `data-isolation-lifecycle`,
-`resource-exhaustion`, `protocols-messaging-security`,
-`supply-chain-security`, `cloud-deployment-security`, `client-side-security`,
-`desktop-mobile-ipc`, `ai-llm-security`) supply vulnerability-class checklists
-that complement the target-specific skills. Reconnaissance records which
-apply in `suggested_skills`, and the auditor loads them in addition to the
-target-type skill.
-
-### Phase 3: Counter-analysis
-
-Goal: disprove weak findings.
-
-For each finding under `PENDING`:
-
-- look for existing mitigations,
-- check reachability,
-- check attacker control,
-- check trust boundaries,
-- check framework protections,
-- check whether assumptions are false,
-- check for duplicates (match `fingerprint` first, then semantic fields),
-- lower confidence when needed,
-- move clearly invalid findings to `REJECTED`,
-- move duplicates to `DUPLICATE`,
-- move source-grounded leads whose outcome depends on facts outside the
-  repository and sandbox (ingress policy, cloud configuration, production
-  flags, third-party behaviour) to `NEEDS_VALIDATION`, with a populated
-  `needs_validation` block.
-
-### Phase 4: Validation
-
-Goal: prove or disprove one finding at a time.
-
-Use `sandbox/` as the sandbox.
-
-Validation may use:
-
-- static proof,
-- unit test,
-- integration test,
-- runtime reproduction,
-- sanitizer output,
-- crash reproduction,
-- HTTP exploit,
-- CLI exploit,
-- crafted input file,
-- config-based trigger,
-- log evidence,
-- database evidence,
-- debugger trace,
-- benchmark oracle comparison.
-
-A finding may be marked `CONFIRMED` only when the evidence is clear and reproducible enough.
-
-Benchmark labels alone are not enough for `CONFIRMED`.
-
-### Phase 5: Exploit development
-
-Goal: demonstrate real-world impact of confirmed vulnerabilities.
-
-For selected `CONFIRMED` findings, develop proof-of-concept exploits that show what an attacker can actually achieve. This phase answers the question developers always ask: "So what? What can an attacker actually do with this?"
-
-The exploiter agent:
-
-- starts from existing validation evidence,
-- escalates impact (crash to code execution, read to secret exfiltration, bypass to full admin access),
-- produces self-contained, reproducible PoC scripts,
-- writes clear impact narratives,
-- reclassifies the capability outcome based on demonstrated impact,
-- stores exploitation artifacts under `itemdb/evidence/<finding-id>/exploits/`.
-
-A finding may be moved to `EXPLOITED` only when a working proof-of-concept demonstrates concrete impact beyond the initial validation.
-
-If exploitation is not feasible within the sandbox, the finding stays in `CONFIRMED` with a documented explanation.
-
-### Phase 6: Reporting
-
-Goal: produce Markdown reports.
-
-Reports should include:
-
-- executive summary,
-- target summary,
-- methodology,
-- exploited findings (with demonstrated impact),
-- confirmed findings,
-- rejected/duplicate summary if useful,
-- evidence references,
-- limitations,
-- recommended next steps.
-
-## Finding quality bar
-
-A valid finding must answer:
-
-- What is the vulnerable component?
-- Where is the affected code?
-- What is the attacker-controlled input?
-- What trust boundary is crossed?
-- What dangerous sink or security decision is reached?
-- Why existing controls are insufficient?
-- What is the impact?
-- How can it be validated?
-- What evidence confirms or rejects it?
-
-Do not create findings like:
-
-> Potential SQL injection may exist because the project uses SQL.
-
-Create findings like:
-
-> User-controlled `sort` reaches raw SQL `ORDER BY` construction in `SearchRepository.BuildQuery()` without allowlist validation.
-
-## Confidence levels
-
-Use these confidence levels:
-
-- `LOW`: plausible but weak; assumptions are significant.
-- `MEDIUM`: credible source-to-sink or trust-boundary path exists.
-- `HIGH`: strong static evidence exists, but runtime validation is still pending.
-- `CONFIRMED`: validated with evidence.
-
-## Capability class
-
-Do not use Critical, High, Medium, Low, or CVSS.
-
-Classify each finding by the forbidden outcome in `capability`:
-
-```yaml
-capability:
-  forbidden: true
-  disposition: live          # not-shipped | dormant | live
-  exposure: internet         # local | adjacent | internet | build
-  gate: any-account          # chained | privileged | any-account | none
-  cooperation: ambient       # aimed | ambient
-  effect: read-sensitive     # see effects below
-  boundary: other-principal  # self | service | other-principal | higher-principal | other-tenant | host
-  scope: tenant              # one-object | one-principal | tenant | cross-tenant | fleet
-  durability: once           # once | persists | reexecutes
-```
-
-Effects, from most power to least:
-
-- `execute-on-host`
-- `execute-in-app`
-- `actuate`
-- `impersonate`
-- `bypass-control`
-- `write-security`
-- `read-secrets`
-- `destroy` — delete or corrupt the source of truth
-- `deny` — availability only
-- `write-data`
-- `read-sensitive`
-- `read-public`
-- `none`
-
-Forgery of a token or signature that the system treats as another identity is `impersonate` (or `write-security` if it changes grants). Do not file it as `write-data`.
-
-The queue order (service or local-program) is a sort policy. It is not stored on the finding.
-
-The remediation decision (`fix-now` vs `plan`) is also a derived policy, not stored on the finding. Roughly: takeover-class effects and shipped code are fix-now; wide `destroy` and mass reachable `read-sensitive` are fix-now; `not-shipped` and milder outcomes are plan. Confidence stays separate.
-
-PENDING findings may leave enum fields empty. CONFIRMED and EXPLOITED findings require a fully populated capability block.
-
-## Status values
-
-Use only these status values:
-
-- `PENDING`
-- `NEEDS_VALIDATION`
-- `CONFIRMED`
-- `EXPLOITED`
-- `REJECTED`
-- `DUPLICATE`
-
-## Evidence rules
-
-For each confirmed or exploited finding, create:
-
-- `itemdb/evidence/<finding-id>/README.md`
-
-Add relevant artifacts when available:
-
-- requests,
-- responses,
-- logs,
-- screenshots,
-- terminal output,
-- exploit scripts,
-- generated inputs,
-- sanitizer reports,
-- crash dumps,
-- debugger notes,
-- database state,
-- test output.
-
-For exploited findings, also create:
-
-- `itemdb/evidence/<finding-id>/exploits/README.md` (using `templates/exploit-readme.md`)
-
-With additional artifacts such as:
-
-- proof-of-concept exploit scripts,
-- crafted payloads,
-- captured output demonstrating impact,
-- impact logs.
-
-## Validation safety rules
-
-The validator may freely experiment inside the sandbox environment under `sandbox/`.
-
-The validator may install packages, build code, run tools, reset test data, and execute proof-of-concept inputs inside the sandbox.
-
-The validator must not attack third-party systems.
-
-The validator must not exfiltrate secrets.
-
-The validator must not modify production systems.
-
-The validator must not perform destructive actions outside the local sandbox.
-
-## Target-specific behavior
-
-Target-specific logic belongs in skills.
-
-Examples:
-
-- `.opencode/skills/c-cpp-security/`
-- `.opencode/skills/web-security/`
-- `.opencode/skills/dotnet-security/`
-- `.opencode/skills/php-security/`
-- `.opencode/skills/sql-injection/`
-- `.opencode/skills/juliet-benchmark/`
-- `.opencode/skills/iac-security/`
-
-If the target appears to match a skill, apply the skill, but do not hardcode the whole workflow around a single target type.
-
-## Phase handoff protocol
-
-CodeCome phases are executed sequentially and orchestrated by the user via `make` commands.
-
-Each phase has readiness gates that must be satisfied before it can run:
-
-### Phase 1 readiness
-
-- `src/` must contain target source code.
-- No other prerequisites.
-
-### Phase 2 readiness
-
-- `itemdb/notes/target-profile.md` must exist.
-- `itemdb/notes/attack-surface.md` must exist.
-- `itemdb/notes/threat-model.md` must exist.
-- At least one reconnaissance note file must exist under `itemdb/notes/`.
-
-### Phase 3 readiness
-
-- At least one finding must exist under `itemdb/findings/PENDING/`.
-
-### Phase 4 readiness
-
-- A specific finding ID must be provided (e.g., `CC-0001`).
-- The finding must be in `PENDING` status, or in `NEEDS_VALIDATION` status when the blocking external fact has since been supplied (resume).
-
-### Phase 5 readiness
-
-- A specific finding ID must be provided (e.g., `CC-0001`).
-- The finding must be in `CONFIRMED` status.
-- Validation evidence must exist under `itemdb/evidence/<finding-id>/`.
-
-### Phase 6 readiness
-
-- At least one finding must exist in any status directory.
-
-### Orchestration model
-
-The user drives phase transitions by running:
-
-    make phase-1                  # Reconnaissance
-    make phase-2                  # Hypothesis generation
-    make phase-3                  # Counter-analysis
-    make phase-4 FINDING=CC-0001  # Validate one finding
-    make phase-5 FINDING=CC-0001  # Develop exploit for one finding
-    make phase-6                  # Reporting
-
-Each `make` target checks readiness gates before invoking the corresponding agent.
-
-Phase 4 is invoked once per finding, not as a batch.
-Phase 5 is invoked once per finding, not as a batch.
-
-For convenience, `make validate-all` iterates over all `PENDING` findings sequentially.
-For convenience, `make exploit-all` iterates over all `CONFIRMED` findings sequentially.
-
-No automatic handoff occurs between phases. The user decides when to advance.
-
-## Run summaries
-
-When practical, write a short run summary under `runs/`.
-
-Use the template: `templates/run-summary.md`
-
-A run summary should include:
-
-- date,
-- phase,
-- prompt or goal,
-- files read,
-- files created or modified,
-- findings created,
-- findings moved,
-- important assumptions,
-- next recommended step.
-
 ## License
 
-CodeCome is dual-licensed under your choice of:
+CodeBigornia is a modified version of CodeCome and is licensed under `GPL-3.0-or-later`. The files under `templates/sandboxes/` are MIT. The files under `standards/` are also `GPL-3.0-or-later`. See `LICENSE`, `templates/sandboxes/LICENSE`, `standards/LICENSE`, and `NOTICE`.
 
-- GNU General Public License version 3 or later (`GPL-3.0-or-later`), or
-- GNU Affero General Public License version 3 or later (`AGPL-3.0-or-later`).
+CodeCome is Copyright (C) 2025-2026 Pablo Ruiz García &lt;pablo.ruiz@gmail.com&gt;.
 
-SPDX expression: `GPL-3.0-or-later OR AGPL-3.0-or-later`.
-
-The files under `templates/sandboxes/` are an exception: they are
-licensed under the **MIT License** so they can be copied into user
-workspaces without imposing copyleft obligations on those user
-projects.
-
-See `LICENSE`, `AGPL-LICENSE`, `templates/sandboxes/LICENSE`, and
-`NOTICE`. Contributions are accepted under the terms described in
-`CONTRIBUTING.md`.
-
-Copyright (C) 2025-2026 Pablo Ruiz García &lt;pablo.ruiz@gmail.com&gt;.
+The modifications that make CodeBigornia are Copyright (C) 2026 Discernible IO.

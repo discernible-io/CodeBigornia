@@ -1,5 +1,6 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """SARIF normalization: parse CodeQL SARIF into alerts.yml and file-signals.yml."""
 
@@ -307,7 +308,7 @@ def _build_file_signals(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _map_category(rule_id: str, result: dict[str, Any]) -> str:
-    """Map a CodeQL rule ID to a vulnerability category."""
+    """Map a CodeQL rule ID to a finding category."""
     mapping = {
         "path-injection": "Path traversal",
         "command-line-injection": "Command injection",

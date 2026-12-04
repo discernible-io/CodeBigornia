@@ -1,5 +1,6 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """
 Phase completion checks, required artifact checks, resume prompt builders.
@@ -19,7 +20,7 @@ from findings.constants import (
     REPORTS_ROOT,
     SANDBOX_PLAN_PATH,
     evidence_dir_for,
-    exploits_dir_for,
+    plan_dir_for,
     finding_status_dir,
 )
 
@@ -127,7 +128,7 @@ def _fresh_pending_findings(run_start_time: float) -> list[Path]:
         return []
     return sorted(
         [
-            path for path in pending_dir.glob("CC-*.md")
+            path for path in pending_dir.glob("CB-*.md")
             if path.is_file() and path.stat().st_mtime >= run_start_time
         ],
         key=lambda p: p.stat().st_mtime,
@@ -147,8 +148,8 @@ def _find_finding_file(status_dir: Path, finding_id: str, run_start_time: float)
     """Find a finding file matching the ID in the status directory.
 
     Finding filenames may include a descriptive slug after the ID
-    (e.g. ``CC-0009-file-input-reaches-vprintf.md``).  Use a glob so
-    both ``CC-0009.md`` and ``CC-0009-slug.md`` are discovered.
+    (e.g. ``CB-0009-file-input-reaches-vprintf.md``).  Use a glob so
+    both ``CB-0009.md`` and ``CB-0009-slug.md`` are discovered.
 
     If more than one candidate exists, at least one must have been
     modified after *run_start_time*, and the freshest is returned.
@@ -180,14 +181,14 @@ def _load_finding_frontmatter(path: Path) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
-def _exploitation_status_looks_real(frontmatter: dict[str, Any] | None) -> bool:
+def _remediation_status_looks_real(frontmatter: dict[str, Any] | None) -> bool:
     if not isinstance(frontmatter, dict):
         return False
-    exploitation = frontmatter.get("exploitation")
-    if not isinstance(exploitation, dict):
+    remediation = frontmatter.get("remediation")
+    if not isinstance(remediation, dict):
         return False
-    status = str(exploitation.get("status", "")).strip().lower()
-    return bool(status and status not in ("", "pending.", "todo.", "tbd."))
+    status = str(remediation.get("status", "")).strip().lower()
+    return bool(status and status not in ("", "not_started", "pending.", "todo.", "tbd."))
 
 
 def check_phase_graceful_completion(phase: str, finding: str | None, run_start_time: float) -> tuple[bool, list[str]]:
@@ -331,7 +332,7 @@ def check_phase_graceful_completion(phase: str, finding: str | None, run_start_t
             evidence_dir = evidence_dir_for(finding)
             evidence_fresh = any(path.stat().st_mtime >= run_start_time for path in _iter_files(evidence_dir))
             finding_is_fresh = False
-            for status in ("PENDING", "NEEDS_VALIDATION", "CONFIRMED", "REJECTED", "DUPLICATE", "EXPLOITED"):
+            for status in ("PENDING", "NEEDS_VALIDATION", "CONFIRMED", "REJECTED", "DUPLICATE", "PLANNED"):
                 if _find_finding_file(finding_status_dir(status), finding, run_start_time):
                     finding_is_fresh = True
                     break
@@ -348,13 +349,13 @@ def check_phase_graceful_completion(phase: str, finding: str | None, run_start_t
             _append_run_summary_check(failures, f"4-{finding}", run_start_time)
             return (len(failures) == 0, failures)
         elif phase_key == "5" and finding:
-            exploits_dir = exploits_dir_for(finding)
-            exploits_fresh = any(path.stat().st_mtime >= run_start_time for path in _iter_files(exploits_dir))
+            plan_dir = plan_dir_for(finding)
+            plan_fresh = any(path.stat().st_mtime >= run_start_time for path in _iter_files(plan_dir))
 
             _append_run_summary_check(failures, f"5-{finding}", run_start_time)
             finding_is_fresh = False
             status_found = None
-            for status in ("PENDING", "NEEDS_VALIDATION", "CONFIRMED", "REJECTED", "DUPLICATE", "EXPLOITED"):
+            for status in ("PENDING", "NEEDS_VALIDATION", "CONFIRMED", "REJECTED", "DUPLICATE", "PLANNED"):
                 if _find_finding_file(finding_status_dir(status), finding, run_start_time):
                     finding_is_fresh = True
                     status_found = status
@@ -367,20 +368,20 @@ def check_phase_graceful_completion(phase: str, finding: str | None, run_start_t
                 )
                 return (len(failures) == 0, failures)
 
-            if status_found == "EXPLOITED":
-                exploited_file = _find_finding_file(finding_status_dir("EXPLOITED"), finding, run_start_time)
-                if exploited_file:
-                    fm = _load_finding_frontmatter(exploited_file)
-                    if fm and fm.get("status") == "EXPLOITED" and _exploitation_status_looks_real(fm):
-                        if not exploits_fresh:
+            if status_found == "PLANNED":
+                planned_file = _find_finding_file(finding_status_dir("PLANNED"), finding, run_start_time)
+                if planned_file:
+                    fm = _load_finding_frontmatter(planned_file)
+                    if fm and fm.get("status") == "PLANNED" and _remediation_status_looks_real(fm):
+                        if not plan_fresh:
                             failures.append(
-                                f"Missing: {_display_path(EVIDENCE_ROOT)}/{finding}/exploits/ "
-                                "— no exploit artifacts created or updated during this run"
+                                f"Missing: {_display_path(EVIDENCE_ROOT)}/{finding}/plan/ "
+                                "— no remediation plan created or updated during this run"
                             )
                         return (len(failures) == 0, failures)
                 failures.append(
-                    f"Missing: exploitation frontmatter on {_display_path(FINDINGS_ROOT)}/EXPLOITED/{finding}*.md "
-                    "— exploitation status block is missing or invalid"
+                    f"Missing: remediation frontmatter on {_display_path(FINDINGS_ROOT)}/PLANNED/{finding}*.md "
+                    "— remediation status block is missing or invalid"
                 )
                 return (len(failures) == 0, failures)
 
@@ -388,12 +389,13 @@ def check_phase_graceful_completion(phase: str, finding: str | None, run_start_t
                 confirmed_file = _find_finding_file(finding_status_dir("CONFIRMED"), finding, run_start_time)
                 if confirmed_file:
                     fm = _load_finding_frontmatter(confirmed_file)
-                    if fm and isinstance(fm.get("exploitation"), dict) and str(fm["exploitation"].get("status", "")).upper() == "NOT_FEASIBLE":
+                    rem = fm.get("remediation") if fm else None
+                    if isinstance(rem, dict) and str(rem.get("status", "")).upper() == "DECLINED":
                         return (True, [])
-                if not exploits_fresh:
+                if not plan_fresh:
                     failures.append(
-                        f"Missing: {_display_path(EVIDENCE_ROOT)}/{finding}/exploits/ "
-                        "— no exploit artifacts created or updated during this run"
+                        f"Missing: {_display_path(EVIDENCE_ROOT)}/{finding}/plan/ "
+                        "— no remediation plan created or updated during this run"
                     )
                 return (len(failures) == 0, failures)
 
@@ -401,7 +403,7 @@ def check_phase_graceful_completion(phase: str, finding: str | None, run_start_t
                 return (True, [])
 
             failures.append(
-                f"Missing: exploitation outcome for {_display_path(FINDINGS_ROOT)}/{finding}*.md "
+                f"Missing: remediation outcome for {_display_path(FINDINGS_ROOT)}/{finding}*.md "
                 "— finding is in an unexpected status for Phase 5"
             )
             return (len(failures) == 0, failures)
@@ -443,7 +445,7 @@ def phase_checklist_lines(phase: str, finding: str | None) -> list[str]:
         return [
             f"Create or update precise findings under {_display_path(FINDINGS_ROOT)}/PENDING/.",
             "Each finding must identify affected code, trust-boundary/source-to-sink reasoning, attackability, impact, validation plan, and counter-analysis placeholder.",
-            "If no new vulnerabilities are found, document this in the run summary rather than creating placeholder findings.",
+            "If no new findings are found, document this in the run summary rather than creating placeholder findings.",
             f"Write a run summary to runs/phase-2-summary-YYYY-MM-DD-HHMMSS.md using templates/run-summary.md.",
             "Do not stop until the run summary is durable on disk.",
         ]
@@ -466,14 +468,15 @@ def phase_checklist_lines(phase: str, finding: str | None) -> list[str]:
     if str(phase) == "5":
         finding_ref = finding or "<finding-id>"
         return [
-            f"If exploitation succeeds, ensure {_display_path(EVIDENCE_ROOT)}/{finding_ref}/exploits/ contains the exploit artifacts and exploits/README.md.",
-            "If exploitation is not feasible, keep the finding in CONFIRMED and update its exploitation.status to NOT_FEASIBLE with a clear explanation.",
-            "Do not stop until the exploit artifacts or the NOT_FEASIBLE documentation are durable and consistent.",
+            f"Ensure remediation plan artifacts exist under {_display_path(EVIDENCE_ROOT)}/{finding_ref}/plan/, including plan/README.md.",
+            "If remediation is accepted, move the finding to PLANNED/ and set remediation status frontmatter consistently.",
+            "If remediation is declined, keep the finding in CONFIRMED with remediation.status set to DECLINED and a clear explanation.",
+            "Do not stop until the plan artifacts and finding status are durable and consistent.",
         ]
     if str(phase) == "6":
         return [
             f"Ensure the report output under {_display_path(REPORTS_ROOT)}/ is written and reviewable.",
-            "Include the required summary sections and evidence references for exploited and confirmed findings.",
+            "Include the required summary sections and evidence references for planned and confirmed findings.",
             "Do not stop until the report artifacts are durable on disk.",
         ]
     return ["Finish the remaining required work for the current phase before ending."]

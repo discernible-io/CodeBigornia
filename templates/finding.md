@@ -1,30 +1,26 @@
 ---
-id: "CC-0000"
-title: "Short vulnerability title"
+id: "CB-0000"
+title: "The violated rule at the location"
 fingerprint: ""
 status: "PENDING"
-capability:
-  forbidden: true
-  disposition: ""
-  exposure: ""
-  gate: ""
-  cooperation: ""
-  boundary: ""
-  effect: ""
-  scope: ""
-  durability: ""
 confidence: "LOW"
-category: "Unclassified"
-cwe: []
-language: "unknown"
-target_area: "unknown"
-files: []
+goal: ""
+standard:
+  doc: ""
+  heading: ""
+  decision: ""
+locations: []
 symbols: []
-entry_points: []
-sources: []
-sinks: []
-trust_boundary: "unknown"
-assets_at_risk: []
+allowance:
+  fallback: ""
+  generator: ""
+  named_consumer: ""
+check:
+  kind: ""
+  named_by: ""
+  command: ""
+  confirms_when: ""
+  rejects_when: ""
 needs_validation:
   blockers: []
   local_check: ""
@@ -32,15 +28,15 @@ needs_validation:
 validation:
   status: "NOT_STARTED"
   methods: []
-  evidence_dir: "itemdb/evidence/CC-0000"
+  evidence_dir: "itemdb/evidence/CB-0000"
+  missing_gate: ""
   summary: ""
-exploitation:
+remediation:
   status: "NOT_STARTED"
-  impact_demonstrated: ""
-  exploit_type: ""
-  capability_before: {}
-  capability_after: {}
-  artifacts_dir: "itemdb/evidence/CC-0000/exploits"
+  crosses_module_boundary: null
+  accepted_by: ""
+  accepted_at: ""
+  plan_dir: "itemdb/evidence/CB-0000/plan"
   summary: ""
 created_at: "YYYY-MM-DD"
 updated_at: "YYYY-MM-DD"
@@ -48,257 +44,80 @@ updated_at: "YYYY-MM-DD"
 
 # Summary
 
-Briefly describe the suspected vulnerability.
+State the gap in one or two sentences: the location, what the code does, and the section it breaks.
 
-The summary must be specific enough to understand the issue without reading the entire finding.
+# Standard section
 
-# Target context
+Cite the section by path and exact heading, for example `standards/coding-standard.md` § One-off work. Cite the decision when one exists.
 
-Describe the relevant target type, component, feature, route, command, library API, testcase, configuration, or execution context.
+State the rule in one sentence of your own. Do not copy standards text.
 
-Examples:
+Name the row of `itemdb/notes/applicability.md` that makes this standard apply to the target.
 
-- HTTP endpoint in a web application.
-- CLI command and argument parser.
-- Public library function.
-- Background job.
-- File parser.
-- C/C++ testcase entrypoint.
-- Infrastructure configuration block.
+# Location
 
-# Affected code
+Give the primary location as `path:line` and the symbol. Show the few lines that matter.
 
-List the relevant files, functions, classes, methods, symbols, routes, commands, configuration keys, or build targets.
+List every other location with the same root cause.
 
-Use precise paths and names.
+# What is wrong
 
-# Vulnerability hypothesis
+Name the essential behavior, contract, or runtime fact that is wrong, and the input or event that shows it.
 
-Explain the suspected vulnerability.
+Separate what the code shows from what is assumed.
 
-This section must clearly distinguish what is known from what is assumed.
+# Allowance check
 
-# Source-to-sink reasoning
+Answer all three. A finding that cannot answer them stays `LOW`.
 
-Describe the path from attacker-controlled or externally influenced input to the dangerous sink or security decision.
+- Fallback: does `standards/allowed-fallback-standard.md` permit this path? Why not?
+- Generator: does a generator emit this symbol? Which one, or where was none found?
+- Named consumer: is a consumer named in a doc comment or the README? Where was it searched?
 
-Include:
+# Goal
 
-- source of input,
-- transformations,
-- validation or missing validation,
-- security boundary crossed,
-- sink reached,
-- relevant conditions.
+Give the one label from `AGENTS.md` § Goal labels and the table row that assigns it to this section.
 
-If the issue is not source-to-sink based, describe the equivalent reasoning model.
+For `cheaper to run`, name the extra thing that is paid for and never used: the tooling the runtime image never runs, or the host images that nothing prunes.
 
-# Attackability / trigger conditions
+# Check
 
-Explain how an attacker, user, caller, input file, request, configuration, or environment condition could trigger the issue.
+Name the check and where it comes from: the standard section, its decision, or a script already in the target. Write `none` when no check exists and say which gate is missing.
 
-Mention required privileges, preconditions, and assumptions.
-
-# Impact
-
-Explain the realistic security impact as a forbidden outcome.
-
-Classify it in `capability` (effect, boundary, gate, exposure, scope, durability). Do not use Critical, High, Medium, Low, or CVSS.
-
-Examples of outcomes:
-
-- execute code on the host,
-- run instructions inside the application,
-- actuate a payment or device,
-- impersonate another principal (including forged tokens/signatures),
-- bypass a security control,
-- change permissions or identity,
-- read credentials or keys,
-- destroy or corrupt the source of truth,
-- deny service (availability only),
-- write ordinary data,
-- read private information.
-
-# Validation plan
-
-Describe exactly how to prove or disprove the finding.
-
-The plan should be actionable inside the CodeCome workspace.
-
-Include one or more of:
-
-- static proof steps,
-- build commands,
-- test commands,
-- runtime reproduction steps,
-- HTTP requests,
-- CLI invocations,
-- crafted input files,
-- sanitizer/debugger commands,
-- expected vulnerable behavior,
-- expected safe behavior.
+Give the exact command, the result that confirms the finding, and the result that rejects it.
 
 # Counter-analysis
 
-Try to disprove the finding.
+Pending. This finding has not yet received an independent counter-analysis pass.
 
-Look for:
+When reviewed, record:
 
-- input validation,
-- authorization checks,
-- framework protections,
-- safe wrappers,
-- unreachable code paths,
-- impossible attacker control,
-- non-security impact,
-- duplicate issues,
-- benchmark label leakage,
-- misleading filenames or comments,
-- false assumptions.
+- Reviewer conclusion:
+- Evidence reviewed:
+- Disproof attempts: applicability, citation, allowed fallback, generator, named consumer, scope.
+- Fingerprint search:
+- Remaining assumptions:
+- Confidence adjustment:
+- Recommended next action:
 
 # Validation result
 
 Pending.
 
-When validation is performed, record:
-
-- validation date,
-- method used,
-- commands executed,
-- observed result,
-- whether the finding was confirmed or rejected,
-- limitations.
+When validated, record the date, the target commit, the standards commit, the check run, the observed result, the outcome, and the limitations.
 
 # Evidence
 
 Pending.
 
-List evidence files under:
+List the files under `itemdb/evidence/<finding-id>/`.
 
-`itemdb/evidence/<finding-id>/`
-
-Examples:
-
-- request/response files,
-- logs,
-- terminal output,
-- sanitizer reports,
-- crash traces,
-- screenshots,
-- exploit scripts,
-- generated payloads,
-- test output,
-- database state,
-- debugger notes.
-
-# Exploitation Result
+# Remediation plan
 
 Pending.
 
-When exploit development is performed, record:
-
-- exploitation date,
-- exploit type developed,
-- impact achieved,
-- escalation steps taken,
-- whether capability was reclassified,
-- limitations of the demonstration.
-
-# Demonstrated Impact
-
-Pending.
-
-Describe in concrete terms what an attacker achieves:
-
-- what data was accessed, modified, or exfiltrated,
-- what privileges were gained,
-- what systems were compromised,
-- what the blast radius is,
-- what the business impact is.
-
-# Root cause analysis
-
-Pending.
-
-In 2–6 sentences, explain precisely why the quoted code is exploitable.
-
-Examples of root causes:
-
-- missing input validation,
-- unsafe sink (e.g. `memcpy` with attacker-controlled size,
-  `system()` with attacker-controlled string),
-- broken or missing authorization check,
-- unsafe deserialization,
-- race window between check and use,
-- incorrect type assumption,
-- mismatched buffer sizes,
-- trust placed in attacker-controlled metadata.
-
-Required content (not `Pending.`) when the finding is `EXPLOITED`.
-
-# Data flow
-
-Pending.
-
-When the bug is input-driven, list the path as an ordered chain:
-
-    1. source: <component> -- file:line
-    2. propagator: <function/transform> -- file:line
-    3. sink: <dangerous operation> -- file:line
-
-When the bug is not input-driven (e.g. configuration default, lifetime
-bug not driven by external input) write `Not applicable.` and add a
-brief reason.
-
-Required content (`Not applicable.` is acceptable) when the finding is
-`EXPLOITED`.
-
-# Inputs and preconditions
-
-Pending.
-
-List:
-
-- attacker-controlled inputs (parameters, headers, files, packets,
-  environment variables, etc.),
-- required preconditions (privileges, network position, prior state,
-  feature flags, timing windows).
-
-Required content (not `Pending.`) when the finding is `EXPLOITED`.
-
-# Recording
-
-Pending.
-
-When a demonstration recording exists, list the relative paths and a
-one-line description for each artifact, e.g.:
-
-- `itemdb/evidence/CC-0000/exploits/recordings/exploit.cast` -- asciinema
-  raw recording of the end-to-end exploit.
-- `itemdb/evidence/CC-0000/exploits/recordings/exploit.gif` -- rendered
-  preview of the exploit.
-- `itemdb/evidence/CC-0000/exploits/recordings/reproduce.sh` -- driver
-  script that the recording captures.
-- `itemdb/evidence/CC-0000/exploits/recordings/README.md` -- play and
-  re-run instructions.
-
-If no recording exists, explain why by summarizing the fallback methods
-attempted and referencing their failure logs under
-`itemdb/evidence/CC-0000/exploits/recordings/attempts/`. Absence does not
-block `EXPLOITED` but must be explicit and evidenced.
-
-Required content (not `Pending.`) when the finding is `EXPLOITED`.
-
-# Remediation idea
-
-Describe the likely fix pattern.
-
-Keep it technical and concise.
-
-For `CONFIRMED` and `EXPLOITED` findings, include a corrected-code
-excerpt or unified diff showing the proposed fix. Keep the patch
-minimal.
+Phase 5 fills this section: the invariant to restore, the smallest change, each file touched, whether the change crosses a module boundary, who accepted it, and the check that passes afterward. The full plan is in `itemdb/evidence/<finding-id>/plan/README.md`.
 
 # Notes
 
-Additional reviewer notes, edge cases, or follow-up ideas.
+Reviewer notes, merged finding ids, and related findings.

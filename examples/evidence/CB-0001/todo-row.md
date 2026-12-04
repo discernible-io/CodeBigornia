@@ -1,0 +1,1 @@
+- [ ] Move the expired-hold sweep out of the request process (`standards/coding-standard.md` § One-off work). Missing gate: nothing fails CI when a request-process entry starts a timer.

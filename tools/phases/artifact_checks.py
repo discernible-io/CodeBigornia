@@ -1,5 +1,5 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """Phase artifact validation (post-generation quality checks).
 
@@ -301,7 +301,7 @@ def _phase2_pending_findings() -> list[Path]:
     pending = ROOT / "itemdb" / "findings" / "PENDING"
     if not pending.exists():
         return []
-    return sorted(path for path in pending.glob("CC-*.md") if path.is_file())
+    return sorted(path for path in pending.glob("CB-*.md") if path.is_file())
 
 
 def check_phase_2_artifacts(allow_missing_generated: bool = False) -> list[str]:

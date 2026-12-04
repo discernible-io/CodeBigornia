@@ -15,7 +15,7 @@ Read the following files (all paths are relative to the project/workspace root):
 - `.opencode/agents/recon.md`
 - `.opencode/skills/source-recon/SKILL.md`
 
-Do not load target-specific security skills or vulnerability-family skills during Phase 1a. Keep the scope structural.
+Do not load target-specific security skills or finding-family skills during Phase 1a. Keep the scope structural.
 
 ## Target
 
@@ -99,7 +99,7 @@ Rules:
 
 - Do not assume the target is a web application.
 - Do not modify files under `src/`.
-- Do not generate vulnerability findings.
+- Do not generate findings.
 - Do not produce full reconnaissance notes (attack-surface, trust-boundaries, etc.) — those are Phase 1c.
 - The sandbox will be built by Phase 1b. Do not attempt sandbox work here.
 - Do not run CodeQL manually. The harness runs it after Phase 1b.

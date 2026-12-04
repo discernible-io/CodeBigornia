@@ -1,5 +1,6 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
 
@@ -12,8 +13,8 @@ from typing import Optional
 import _colors as C
 
 from findings.constants import FRONTMATTER_RE, ROOT, STATUSES, FindingsContext
+from findings.frontmatter import load_frontmatter_strict, replace_scalar_frontmatter
 from findings.ids import find_finding
-from findings.frontmatter import replace_scalar_frontmatter
 
 
 def replace_validation_status(content: str, value: str) -> str:
@@ -33,6 +34,46 @@ def replace_validation_status(content: str, value: str) -> str:
     return content[: match.start("body")] + new_body + content[match.end("body") :]
 
 
+def replace_remediation_status(content: str, value: str) -> str:
+    remediation_block_re = re.compile(r"^remediation:\n(?P<body>(?:  .*\n?)*)", re.MULTILINE)
+    match = remediation_block_re.search(content)
+
+    if not match:
+        return content
+
+    body = match.group("body")
+    status_re = re.compile(r'^  status:\s*".*"$', re.MULTILINE)
+
+    if not status_re.search(body):
+        return content
+
+    new_body = status_re.sub(f'  status: "{value}"', body, count=1)
+    return content[: match.start("body")] + new_body + content[match.end("body") :]
+
+
+def _plan_accepted(data: dict) -> bool:
+    remediation = data.get("remediation")
+    if not isinstance(remediation, dict):
+        return False
+    if remediation.get("status") != "ACCEPTED":
+        return False
+    plan_dir = remediation.get("plan_dir")
+    if not isinstance(plan_dir, str) or not plan_dir:
+        return False
+    plan_readme = ROOT / plan_dir / "README.md"
+    if not plan_readme.is_file():
+        # examples/ stands in for itemdb/
+        alt = ROOT / "examples" / plan_dir[len("itemdb/") :] / "README.md" if plan_dir.startswith("itemdb/") else None
+        if alt is None or not alt.is_file():
+            return False
+    crosses = remediation.get("crosses_module_boundary")
+    if crosses is True or crosses == "true":
+        accepted_by = remediation.get("accepted_by")
+        if not isinstance(accepted_by, str) or not accepted_by.strip():
+            return False
+    return True
+
+
 def update_frontmatter(content: str, status: str, validation_status: Optional[str]) -> str:
     if not FRONTMATTER_RE.match(content):
         raise RuntimeError("Finding does not start with YAML frontmatter")
@@ -42,11 +83,14 @@ def update_frontmatter(content: str, status: str, validation_status: Optional[st
     content = replace_scalar_frontmatter(content, "status", status)
     content = replace_scalar_frontmatter(content, "updated_at", today)
 
-    if status in ("CONFIRMED", "EXPLOITED"):
+    if status in ("CONFIRMED", "PLANNED"):
         content = replace_scalar_frontmatter(content, "confidence", "CONFIRMED")
 
     if validation_status:
         content = replace_validation_status(content, validation_status)
+
+    if status == "PLANNED":
+        content = replace_remediation_status(content, "ACCEPTED")
 
     return content
 
@@ -62,12 +106,19 @@ def move_finding(
     if status not in ctx.statuses_set:
         raise ValueError(f"Invalid status: {status}")
 
+    if status == "PLANNED":
+        data = load_frontmatter_strict(path)
+        if not _plan_accepted(data):
+            raise ValueError(
+                "PLANNED requires an accepted remediation plan "
+                "(remediation.status ACCEPTED, plan/README.md, "
+                "and accepted_by when crosses_module_boundary is true)"
+            )
+
     content = path.read_text(encoding="utf-8")
 
     validation_status = None
-    if status == "CONFIRMED":
-        validation_status = "CONFIRMED"
-    elif status == "EXPLOITED":
+    if status in ("CONFIRMED", "PLANNED"):
         validation_status = "CONFIRMED"
     elif status == "REJECTED":
         validation_status = "REJECTED"
@@ -95,10 +146,10 @@ def move_finding(
 def build_parser():
     import argparse
     parser = argparse.ArgumentParser(
-        description="Move a CodeCome finding to another status directory.",
+        description="Move a CodeBigornia finding to another status directory.",
     )
 
-    parser.add_argument("finding", help="Finding id, for example CC-0001, or path to finding file.")
+    parser.add_argument("finding", help="Finding id, for example CB-0001, or path to finding file.")
     parser.add_argument("status", choices=sorted(STATUSES), help="Target status.")
 
     return parser

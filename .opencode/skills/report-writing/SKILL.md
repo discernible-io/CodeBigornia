@@ -161,10 +161,10 @@ Examples:
 If a finding has no recording, write `—` in the table cell and explain
 the absence briefly in the per-finding section.
 
-## Vulnerable-code excerpts
+## Affected-code excerpts
 
 For each CONFIRMED/EXPLOITED finding, include a short excerpt (≤ ~15
-lines) of the vulnerable code, fenced and annotated with a `file:line`
+lines) of the affected code, fenced and annotated with a `file:line`
 header. Examples:
 
     ```c
@@ -178,7 +178,7 @@ header. Examples:
 
 Rules:
 
-- Keep excerpts focused on the vulnerable construct; do not paste whole
+- Keep excerpts focused on the affected construct; do not paste whole
   files.
 - Always include a `file:line` header so reviewers can navigate to the
   source.
@@ -199,7 +199,7 @@ For each exploited finding, include:
 - affected area,
 - affected files,
 - summary,
-- vulnerable code excerpt (≤ ~15 lines, fenced, with `file:line` header),
+- affected code excerpt (≤ ~15 lines, fenced, with `file:line` header),
 - root cause analysis (1–3 sentences referencing the finding's `# Root cause analysis` section),
 - demonstrated impact narrative,
 - evidence and exploitation artifact references,
@@ -219,7 +219,7 @@ For each confirmed finding, include:
 - affected area,
 - affected files,
 - summary,
-- vulnerable code excerpt (≤ ~15 lines, fenced, with `file:line` header),
+- affected code excerpt (≤ ~15 lines, fenced, with `file:line` header),
 - root cause analysis (1–3 sentences when the finding has a populated `# Root cause analysis`; otherwise omit gracefully),
 - impact,
 - validation method,
@@ -258,7 +258,7 @@ the heading, table, or ordering). For each lead, include:
 - local check (what a reviewer can run or inspect once access exists),
 - owner check (the precise question for the system owner).
 
-Do not present these as confirmed vulnerabilities, and do not count
+Do not present these as confirmed findings, and do not count
 them in confirmed or exploited totals.
 
 ## Rejected section
@@ -329,7 +329,7 @@ Prefer:
 
 over:
 
-    This is a critical vulnerability.
+    This is a critical finding.
 
 ## Capability handling
 
@@ -384,7 +384,7 @@ Before finishing a report:
 - confirmed findings are summarized,
 - open findings are clearly marked as not confirmed,
 - blocked leads (`NEEDS_VALIDATION`) are listed without severity,
-- rejected findings are not presented as vulnerabilities,
+- rejected findings are not presented as confirmed,
 - evidence paths are included,
 - limitations are included,
 - next steps are actionable,

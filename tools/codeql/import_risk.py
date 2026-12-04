@@ -1,5 +1,6 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """Enrich file-risk-index.yml from CodeQL file-signals.yml."""
 
@@ -119,7 +120,7 @@ def _add_new_entry(entries: list[dict[str, Any]], file_path: str, signal: dict[s
         "sources": [],
         "sinks": [],
         "trust_boundaries": [],
-        "suggested_vulnerability_classes": [],
+        "suggested_finding_classes": [],
         "suggested_skills": [],
         "suggested_validation_methods": [],
         "external_signals": {

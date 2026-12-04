@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """Tests for tools/findings/package.py"""
 
@@ -17,13 +17,13 @@ from findings.constants import FindingsContext
 
 @pytest.mark.unit
 def test_validate_finding_id_accepts_valid_ids():
-    assert pkg_module.validate_finding_id("CC-0001") == "CC-0001"
-    assert pkg_module.validate_finding_id("  CC-1234  ") == "CC-1234"
+    assert pkg_module.validate_finding_id("CB-0001") == "CB-0001"
+    assert pkg_module.validate_finding_id("  CB-1234  ") == "CB-1234"
 
 
 @pytest.mark.unit
 def test_validate_finding_id_rejects_invalid_ids():
-    for invalid in ("abc", "cc-0001", "CC-001", "CC-00001", "C-0001", "CC-0001-extra"):
+    for invalid in ("abc", "cb-0001", "CB-001", "CB-00001", "C-0001", "CB-0001-extra"):
         try:
             pkg_module.validate_finding_id(invalid)
             pytest.fail(f"Expected ValueError for {invalid!r}")
@@ -35,15 +35,15 @@ def test_validate_finding_id_rejects_invalid_ids():
 def test_discover_files_includes_matching_and_excludes_zip(tmp_path):
     itemdb = tmp_path / "itemdb"
     (itemdb / "findings" / "PENDING").mkdir(parents=True)
-    (itemdb / "evidence" / "CC-0001").mkdir(parents=True)
+    (itemdb / "evidence" / "CB-0001").mkdir(parents=True)
 
-    f1 = itemdb / "findings" / "PENDING" / "CC-0001-off-by-one.md"
+    f1 = itemdb / "findings" / "PENDING" / "CB-0001-off-by-one.md"
     f1.write_text("finding content")
-    f2 = itemdb / "evidence" / "CC-0001" / "README.md"
+    f2 = itemdb / "evidence" / "CB-0001" / "README.md"
     f2.write_text("evidence content")
-    f3 = itemdb / "evidence" / "CC-0001.zip"
+    f3 = itemdb / "evidence" / "CB-0001.zip"
     f3.write_text("should be excluded")
-    f4 = itemdb / "evidence" / "CC-0002" / "other.md"
+    f4 = itemdb / "evidence" / "CB-0002" / "other.md"
     f4.parent.mkdir(parents=True)
     f4.write_text("other finding")
 
@@ -52,12 +52,12 @@ def test_discover_files_includes_matching_and_excludes_zip(tmp_path):
         itemdb_root=itemdb,
         evidence_root=itemdb / "evidence",
     )
-    files = pkg_module.discover_files("CC-0001", ctx=ctx)
+    files = pkg_module.discover_files("CB-0001", ctx=ctx)
     names = [f.name for f in files]
 
-    assert "CC-0001-off-by-one.md" in names
+    assert "CB-0001-off-by-one.md" in names
     assert "README.md" in names
-    assert "CC-0001.zip" not in names
+    assert "CB-0001.zip" not in names
     assert "other.md" not in names
 
 
@@ -69,7 +69,7 @@ def test_discover_files_returns_empty_when_no_itemdb(tmp_path):
         itemdb_root=nonexistent,
         evidence_root=tmp_path / "itemdb" / "evidence",
     )
-    assert pkg_module.discover_files("CC-0001", ctx=ctx) == []
+    assert pkg_module.discover_files("CB-0001", ctx=ctx) == []
 
 
 @pytest.mark.unit
@@ -78,11 +78,11 @@ def test_create_bundle_makes_zip_with_relative_paths(tmp_path):
     evidence = itemdb / "evidence"
     evidence.mkdir(parents=True)
 
-    f1 = itemdb / "findings" / "PENDING" / "CC-0001.md"
+    f1 = itemdb / "findings" / "PENDING" / "CB-0001.md"
     f1.parent.mkdir(parents=True)
     f1.write_text("finding")
 
-    f2 = evidence / "CC-0001" / "log.txt"
+    f2 = evidence / "CB-0001" / "log.txt"
     f2.parent.mkdir(parents=True)
     f2.write_text("log")
 
@@ -91,14 +91,13 @@ def test_create_bundle_makes_zip_with_relative_paths(tmp_path):
         itemdb_root=itemdb,
         evidence_root=evidence,
     )
-    zip_path = pkg_module.create_bundle("CC-0001", [f1, f2], ctx=ctx)
+    zip_path = pkg_module.create_bundle("CB-0001", [f1, f2], ctx=ctx)
 
     assert zip_path.exists()
     with zipfile.ZipFile(zip_path, "r") as zf:
         namelist = zf.namelist()
-        assert any("CC-0001.md" in n for n in namelist)
+        assert any("CB-0001.md" in n for n in namelist)
         assert any("log.txt" in n for n in namelist)
-        # Should use repo-relative paths, not absolute
         assert not any(n.startswith("/") for n in namelist)
 
 
@@ -108,10 +107,10 @@ def test_create_bundle_overwrites_existing_zip(tmp_path):
     evidence = itemdb / "evidence"
     evidence.mkdir(parents=True)
 
-    old_zip = evidence / "CC-0001.zip"
+    old_zip = evidence / "CB-0001.zip"
     old_zip.write_text("old content")
 
-    f1 = itemdb / "notes" / "CC-0001-note.md"
+    f1 = itemdb / "notes" / "CB-0001-note.md"
     f1.parent.mkdir(parents=True)
     f1.write_text("note")
 
@@ -120,12 +119,11 @@ def test_create_bundle_overwrites_existing_zip(tmp_path):
         itemdb_root=itemdb,
         evidence_root=evidence,
     )
-    zip_path = pkg_module.create_bundle("CC-0001", [f1], ctx=ctx)
+    zip_path = pkg_module.create_bundle("CB-0001", [f1], ctx=ctx)
 
     assert zip_path.exists()
     with zipfile.ZipFile(zip_path, "r") as zf:
         assert zf.namelist()
-    # Old content should be gone (zip overwritten, not appended)
 
 
 @pytest.mark.unit
@@ -134,7 +132,7 @@ def test_main_exits_zero_on_success(capsys, tmp_path, monkeypatch):
     evidence = itemdb / "evidence"
     evidence.mkdir(parents=True)
 
-    f1 = itemdb / "findings" / "CONFIRMED" / "CC-0001.md"
+    f1 = itemdb / "findings" / "CONFIRMED" / "CB-0001.md"
     f1.parent.mkdir(parents=True)
     f1.write_text("confirmed finding")
 
@@ -145,14 +143,14 @@ def test_main_exits_zero_on_success(capsys, tmp_path, monkeypatch):
     )
     monkeypatch.setattr(FindingsContext, "default", lambda: ctx)
 
-    code = pkg_module.main(["CC-0001"])
+    code = pkg_module.main(["CB-0001"])
     assert code == 0
 
     out = capsys.readouterr().out
     assert "Bundling 1 file(s)" in out
     assert "Created" in out
 
-    zip_file = evidence / "CC-0001.zip"
+    zip_file = evidence / "CB-0001.zip"
     assert zip_file.exists()
 
 
@@ -169,7 +167,7 @@ def test_main_exits_one_when_no_files(capsys, tmp_path, monkeypatch):
     )
     monkeypatch.setattr(FindingsContext, "default", lambda: ctx)
 
-    code = pkg_module.main(["CC-0001"])
+    code = pkg_module.main(["CB-0001"])
     assert code == 1
 
     err = capsys.readouterr().err
@@ -182,7 +180,7 @@ def test_main_dry_run_prints_without_creating_zip(capsys, tmp_path, monkeypatch)
     evidence = itemdb / "evidence"
     evidence.mkdir(parents=True)
 
-    f1 = itemdb / "findings" / "PENDING" / "CC-0001.md"
+    f1 = itemdb / "findings" / "PENDING" / "CB-0001.md"
     f1.parent.mkdir(parents=True)
     f1.write_text("finding")
 
@@ -193,11 +191,11 @@ def test_main_dry_run_prints_without_creating_zip(capsys, tmp_path, monkeypatch)
     )
     monkeypatch.setattr(FindingsContext, "default", lambda: ctx)
 
-    code = pkg_module.main(["--dry-run", "CC-0001"])
+    code = pkg_module.main(["--dry-run", "CB-0001"])
     assert code == 0
 
     out = capsys.readouterr().out
     assert "Would create" in out
 
-    zip_file = evidence / "CC-0001.zip"
+    zip_file = evidence / "CB-0001.zip"
     assert not zip_file.exists()

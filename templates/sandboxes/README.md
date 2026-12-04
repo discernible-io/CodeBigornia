@@ -62,8 +62,8 @@ inside their own (potentially proprietary) projects without any
 copyleft contamination from the rest of the CodeCome project.
 
 The rest of CodeCome is licensed under
-`GPL-3.0-or-later OR AGPL-3.0-or-later` — see the top-level
-`LICENSE`, `AGPL-LICENSE`, and `NOTICE` files.
+`GPL-3.0-or-later` — see the top-level
+`LICENSE` and `NOTICE` files.
 
 Copyright (C) 2025-2026 Pablo Ruiz García
 &lt;pablo.ruiz@gmail.com&gt;.

@@ -14,7 +14,7 @@ The workflow is intentionally simple in the initial PoC:
 ## Phase overview
 
     Phase 1: Target reconnaissance
-    Phase 2: Vulnerability hypothesis generation
+    Phase 2: Finding hypothesis generation
     Phase 3: Counter-analysis and deduplication
     Phase 4: Finding validation
     Phase 5: Exploit development
@@ -119,7 +119,7 @@ Override the gate (rare): `CODECOME_ALLOW_NO_SANDBOX=1 make phase-2`.
 
 See `docs/sandbox.md` for the full bootstrap CLI reference.
 
-## Phase 2: Vulnerability hypothesis generation
+## Phase 2: Finding hypothesis generation
 
 Goal:
 
@@ -229,7 +229,7 @@ A finding in `NEEDS_VALIDATION` can be revalidated with
 
 Goal:
 
-    Demonstrate real-world impact of confirmed vulnerabilities.
+    Demonstrate real-world impact of confirmed findings.
 
 Run:
 
@@ -299,7 +299,7 @@ Expected output:
     itemdb/reports/report.md
 
 Phase 6 reports include `CWE` and `Recording` columns in the summary
-table, a short vulnerable-code excerpt and root-cause summary per
+table, a short affected-code excerpt and root-cause summary per
 CONFIRMED/EXPLOITED finding, and recording references by relative path.
 Binary blobs (`.gif`, `.mp4`) are never embedded inline.
 
@@ -418,7 +418,7 @@ Examples:
 - SQL-heavy code paths may use `.opencode/skills/sql-injection/`.
 
 Domain companion skills complement the target-type skills with
-vulnerability-class checklists: `web-protocol-auth`, `core-attack-classes`,
+finding-class checklists: `web-protocol-auth`, `core-attack-classes`,
 `memory-safety-binary`, `data-isolation-lifecycle`, `resource-exhaustion`,
 `protocols-messaging-security`, `supply-chain-security`,
 `cloud-deployment-security`, `client-side-security`, `desktop-mobile-ipc`,
@@ -521,19 +521,16 @@ To see the full resolution table without launching a phase:
 
 ## License
 
-CodeCome is dual-licensed under your choice of:
+CodeBigornia is licensed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`).
 
-- GNU General Public License version 3 or later (`GPL-3.0-or-later`), or
-- GNU Affero General Public License version 3 or later (`AGPL-3.0-or-later`).
-
-SPDX expression: `GPL-3.0-or-later OR AGPL-3.0-or-later`.
+SPDX expression: `GPL-3.0-or-later`.
 
 The files under `templates/sandboxes/` are an exception: they are
 licensed under the **MIT License** so they can be copied into user
 workspaces without imposing copyleft obligations on those user
 projects.
 
-See `LICENSE`, `AGPL-LICENSE`, `templates/sandboxes/LICENSE`, and
+See `LICENSE`, `templates/sandboxes/LICENSE`, and
 `NOTICE`. Contributions are accepted under the terms described in
 `CONTRIBUTING.md`.
 

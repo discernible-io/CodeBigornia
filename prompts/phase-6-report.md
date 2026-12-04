@@ -30,7 +30,7 @@ Do not create new findings.
 
 Do not validate findings.
 
-Do not present unvalidated hypotheses as confirmed vulnerabilities.
+Do not present unvalidated hypotheses as confirmed findings.
 
 ## Required report structure
 
@@ -81,7 +81,7 @@ Use this structure:
 - Reference evidence files by relative path.
 - Reference recordings by relative path; never embed binary blobs
   (`.gif`, `.mp4`) inline in the Markdown.
-- For each CONFIRMED/EXPLOITED finding, include a short vulnerable-code
+- For each CONFIRMED/EXPLOITED finding, include a short affected-code
   excerpt (≤ ~15 lines) read from the finding's `# Affected code`
   section or the evidence directory; quote with a `file:line` header.
 - For each CONFIRMED/EXPLOITED finding, include a 1–3 sentence root
@@ -125,7 +125,7 @@ For each exploited finding, include:
 - affected area,
 - affected files,
 - summary,
-- vulnerable code excerpt (≤ ~15 lines, fenced, with `file:line`
+- affected code excerpt (≤ ~15 lines, fenced, with `file:line`
   header),
 - root cause analysis (1–3 sentences referencing the finding's
   `# Root cause analysis` section),
@@ -152,7 +152,7 @@ For each confirmed finding, include:
 - affected area,
 - affected files,
 - summary,
-- vulnerable code excerpt (≤ ~15 lines, fenced, with `file:line`
+- affected code excerpt (≤ ~15 lines, fenced, with `file:line`
   header),
 - root cause analysis (1–3 sentences when the finding has a populated
   `# Root cause analysis`; otherwise omit gracefully),
@@ -173,7 +173,7 @@ For each open finding, include:
 - what validation is needed,
 - blockers or assumptions.
 
-Make clear these are not confirmed vulnerabilities.
+Make clear these are not confirmed findings.
 
 ## Leads blocked on external facts (NEEDS_VALIDATION)
 
@@ -186,7 +186,7 @@ For each finding under `itemdb/findings/NEEDS_VALIDATION/`, list without severit
 - local check,
 - owner check.
 
-Make clear these are source-grounded leads that could not be confirmed or rejected from the repository and sandbox. Do not present them as confirmed vulnerabilities and do not count them with confirmed or exploited findings.
+Make clear these are source-grounded leads that could not be confirmed or rejected from the repository and sandbox. Do not present them as confirmed findings and do not count them with confirmed or exploited findings.
 
 ## Rejected findings
 

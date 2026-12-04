@@ -1,5 +1,5 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """Reusable Phase 1 subphase gate logic.
 
@@ -40,7 +40,7 @@ FINDING_STATUS_DIRS = [
     "PENDING",
     "NEEDS_VALIDATION",
     "CONFIRMED",
-    "EXPLOITED",
+    "PLANNED",
     "REJECTED",
     "DUPLICATE",
 ]
@@ -196,7 +196,7 @@ def count_findings_snapshot(snapshot: dict[str, int] | None = None) -> dict[str,
     current: dict[str, int] = {}
     for status in FINDING_STATUS_DIRS:
         status_dir = findings_root / status
-        current[status] = len(list(status_dir.glob("CC-*.md"))) if status_dir.exists() else 0
+        current[status] = len(list(status_dir.glob("CB-*.md"))) if status_dir.exists() else 0
     if snapshot is None:
         return current
     return {status: max(0, current[status] - snapshot.get(status, 0)) for status in FINDING_STATUS_DIRS}

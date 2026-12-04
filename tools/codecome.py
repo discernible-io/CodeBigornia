@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """
 CodeCome helper CLI.
@@ -41,7 +41,7 @@ REQUIRED_PATHS = [
     "itemdb",
     "itemdb/findings/PENDING",
     "itemdb/findings/CONFIRMED",
-    "itemdb/findings/EXPLOITED",
+    "itemdb/findings/PLANNED",
     "itemdb/findings/REJECTED",
     "itemdb/findings/DUPLICATE",
     "itemdb/evidence",
@@ -65,12 +65,12 @@ FINDING_STATUS_DIRS = [
     "PENDING",
     "NEEDS_VALIDATION",
     "CONFIRMED",
-    "EXPLOITED",
+    "PLANNED",
     "REJECTED",
     "DUPLICATE",
 ]
 
-FINDING_ID_RE = re.compile(r"\bCC-(\d{4,})\b")
+FINDING_ID_RE = re.compile(r"\bCB-(\d{4,})\b")
 
 
 # --- Optional recording tools ------------------------------------------------
@@ -323,7 +323,7 @@ def iter_finding_files() -> Iterable[Path]:
         if not status_dir.exists():
             continue
 
-        yield from sorted(status_dir.glob("CC-*.md"))
+        yield from sorted(status_dir.glob("CB-*.md"))
 
 
 def collect_finding_ids(paths: Iterable[Path]) -> List[int]:
@@ -342,7 +342,7 @@ def count_findings() -> Dict[str, int]:
 
     for status in FINDING_STATUS_DIRS:
         status_dir = ROOT / "itemdb" / "findings" / status
-        counts[status] = len(list(status_dir.glob("CC-*.md"))) if status_dir.exists() else 0
+        counts[status] = len(list(status_dir.glob("CB-*.md"))) if status_dir.exists() else 0
 
     return counts
 
@@ -400,18 +400,18 @@ def check_phase_progress() -> None:
 
     # Phase 3
     reviewed = (
-        counts["NEEDS_VALIDATION"] + counts["CONFIRMED"] + counts["EXPLOITED"]
+        counts["NEEDS_VALIDATION"] + counts["CONFIRMED"] + counts["PLANNED"]
         + counts["REJECTED"] + counts["DUPLICATE"]
     )
     rows.append(("Phase 3", "ok" if reviewed else "info", f"{reviewed} reviewed" if reviewed else "not run"))
 
     # Phase 4
-    confirmed = counts["CONFIRMED"] + counts["EXPLOITED"]
+    confirmed = counts["CONFIRMED"] + counts["PLANNED"]
     rows.append(("Phase 4", "ok" if confirmed else "info", f"{confirmed} confirmed" if confirmed else "not run"))
 
     # Phase 5
-    exploited = counts["EXPLOITED"]
-    rows.append(("Phase 5", "ok" if exploited else "info", f"{exploited} exploited" if exploited else "not run"))
+    planned = counts["PLANNED"]
+    rows.append(("Phase 5", "ok" if planned else "info", f"{planned} planned" if planned else "not run"))
 
     # Phase 6
     has_report = (ROOT / "itemdb" / "reports" / "report.md").is_file()

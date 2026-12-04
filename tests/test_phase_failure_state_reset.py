@@ -183,7 +183,7 @@ def test_phase_mode_final_failure_prints_gate_failures(monkeypatch, capsys):
     monkeypatch.setattr(
         harness_mod,
         "check_phase_graceful_completion",
-        lambda *_a, **_kw: (False, ["Invalid: CC-0015 still contains template guidance"]),
+        lambda *_a, **_kw: (False, ["Invalid: CB-0015 still contains template guidance"]),
     )
 
     rc = harness_mod.run_phase_mode(_args())
@@ -191,7 +191,7 @@ def test_phase_mode_final_failure_prints_gate_failures(monkeypatch, capsys):
 
     assert rc == 2
     assert "remaining gate failures" in output
-    assert "CC-0015 still contains template guidance" in output
+    assert "CB-0015 still contains template guidance" in output
 
 
 def _budget_result() -> RunResult:

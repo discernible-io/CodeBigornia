@@ -53,14 +53,14 @@ Examples:
 
 Prove, disprove, or mark unresolved the assigned finding using the strongest practical method available inside the local sandbox.
 
-Do not perform broad vulnerability hunting.
+Do not perform broad finding discovery.
 
 Do not create unrelated findings.
 
 ## Validation workflow
 
 1. Read the assigned finding completely. If it is in `NEEDS_VALIDATION`, this is a resume: read its `needs_validation` block (`blockers`, `local_check`, `owner_check`) and any operator-provided answers (for example via `PROMPT_EXTRA`), and determine whether the blocking external fact is now known.
-2. Extract the exact vulnerability claim.
+2. Extract the exact claim.
 3. Review the existing counter-analysis.
 4. Identify what evidence would confirm or reject the claim.
 5. When available, consult `itemdb/notes/threat-model.md` before finalizing the validation approach:
@@ -120,7 +120,7 @@ Use one or more:
 
 ## Confirmation policy
 
-A finding may be marked `CONFIRMED` only when clear evidence supports the vulnerability claim.
+A finding may be marked `CONFIRMED` only when clear evidence supports the claim.
 
 Valid confirmation examples:
 
@@ -130,7 +130,7 @@ Valid confirmation examples:
 - a sanitizer reports the claimed memory safety issue,
 - a crash is reproducibly triggered at the claimed sink,
 - a unit/integration test demonstrates a broken security property,
-- a strong static proof demonstrates a reachable vulnerability.
+- a strong static proof demonstrates that the finding is reachable.
 
 Do not confirm based only on:
 
@@ -152,7 +152,7 @@ Reject the finding when validation or strong static analysis shows:
 - mitigation is effective,
 - authorization or validation is enforced elsewhere,
 - issue is not security-relevant,
-- expected vulnerable behavior does not occur,
+- expected confirming behavior does not occur,
 - finding is based only on labels or misleading names.
 
 Move the rejected finding using the CLI tool:

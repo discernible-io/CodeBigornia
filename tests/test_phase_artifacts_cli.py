@@ -246,19 +246,25 @@ def test_phase2_artifacts_reject_stub_finding(tmp_path: Path) -> None:
         "# Findings created\n\n"
         "| ID | Title | Path |\n"
         "|---|---|---|\n"
-        "| CC-0001 | Stub | itemdb/findings/PENDING/CC-0001-stub.md |\n",
+        "| CB-0001 | Stub | itemdb/findings/PENDING/CB-0001-stub.md |\n",
         encoding="utf-8",
     )
-    (pending / "CC-0001-stub.md").write_text(
+    (pending / "CB-0001-stub.md").write_text(
         "---\n"
-        "id: \"CC-0001\"\n"
+        "id: \"CB-0001\"\n"
         "title: \"Stub\"\n"
         "status: \"PENDING\"\n"
-        "capability:\n  forbidden: true\n  disposition: \"\"\n  exposure: \"\"\n  gate: \"\"\n  cooperation: \"\"\n  boundary: \"\"\n  effect: \"\"\n  scope: \"\"\n  durability: \"\"\n"
-        "confidence: \"LOW\"\ncategory: \"Unclassified\"\ncwe: []\nlanguage: \"unknown\"\ntarget_area: \"unknown\"\n"
-        "files: []\nsymbols: []\nentry_points: []\nsources: []\nsinks: []\ntrust_boundary: \"unknown\"\nassets_at_risk: []\n"
-        "validation:\n  status: \"NOT_STARTED\"\n  methods: []\n  evidence_dir: \"itemdb/evidence/CC-0001\"\n  summary: \"\"\n"
-        "exploitation:\n  status: \"NOT_STARTED\"\n  impact_demonstrated: \"\"\n  exploit_type: \"\"\n  capability_before: {}\n  capability_after: {}\n  artifacts_dir: \"itemdb/evidence/CC-0001/exploits\"\n  summary: \"\"\n"
+        "fingerprint: \"\"\n"
+        "confidence: \"LOW\"\n"
+        "goal: \"\"\n"
+        "standard:\n  doc: \"\"\n  heading: \"\"\n  decision: \"\"\n"
+        "locations: []\n"
+        "symbols: []\n"
+        "allowance:\n  fallback: \"\"\n  generator: \"\"\n  named_consumer: \"\"\n"
+        "check:\n  kind: \"\"\n  named_by: \"\"\n  command: \"\"\n  confirms_when: \"\"\n  rejects_when: \"\"\n"
+        "needs_validation:\n  blockers: []\n  local_check: \"\"\n  owner_check: \"\"\n"
+        "validation:\n  status: \"NOT_STARTED\"\n  methods: []\n  evidence_dir: \"itemdb/evidence/CB-0001\"\n  missing_gate: \"\"\n  summary: \"\"\n"
+        "remediation:\n  status: \"NOT_STARTED\"\n  crosses_module_boundary: null\n  accepted_by: \"\"\n  accepted_at: \"\"\n  plan_dir: \"itemdb/evidence/CB-0001/plan\"\n  summary: \"\"\n"
         "created_at: \"2026-06-16\"\nupdated_at: \"2026-06-16\"\n---\n\n# Summary\n\nPending.\n",
         encoding="utf-8",
     )
@@ -281,10 +287,10 @@ def test_phase2_artifacts_report_all_quality_errors(tmp_path: Path, monkeypatch)
         "# Findings created\n\n"
         "| ID | Title | Path |\n"
         "|---|---|---|\n"
-        "| CC-0099 | Many | itemdb/findings/PENDING/CC-0099-many-errors.md |\n",
+        "| CB-0099 | Many | itemdb/findings/PENDING/CB-0099-many-errors.md |\n",
         encoding="utf-8",
     )
-    (pending / "CC-0099-many-errors.md").write_text("placeholder", encoding="utf-8")
+    (pending / "CB-0099-many-errors.md").write_text("placeholder", encoding="utf-8")
     monkeypatch.setattr(
         quality_mod,
         "validate_phase2_finding_quality",

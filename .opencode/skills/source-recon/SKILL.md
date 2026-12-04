@@ -2,7 +2,7 @@
 
 Use this skill during CodeCome Phase 1: target reconnaissance and attack surface recognition.
 
-The goal of reconnaissance is to understand the target before creating vulnerability findings.
+The goal of reconnaissance is to understand the target before creating findings.
 
 Do not rush into reporting bugs. First build a useful target model.
 
@@ -57,7 +57,7 @@ Examples:
 4. Be explicit about uncertainty.
 5. Do not assume the target is a web application.
 6. Do not assume the target can be executed.
-7. Do not assume filenames or comments are reliable vulnerability evidence.
+7. Do not assume filenames or comments are reliable finding evidence.
 8. Do not modify source code.
 9. Keep notes concise but useful.
 10. Write notes as Markdown artifacts.
@@ -214,7 +214,7 @@ For each attack surface, document:
 - likely attacker control,
 - relevant files,
 - trust boundary,
-- likely vulnerability classes.
+- likely finding classes.
 
 ## Trust boundaries
 
@@ -340,7 +340,7 @@ For each file or directory, record:
 
 - path,
 - why it is interesting,
-- likely vulnerability classes,
+- likely finding classes,
 - recommended follow-up.
 
 ## Validation model

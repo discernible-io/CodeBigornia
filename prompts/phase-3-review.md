@@ -52,7 +52,7 @@ For each finding, ask:
 - Does the finding align with the attacker capabilities and non-capabilities documented in `threat-model.md`?
 - Does the claimed impact map to an asset and security objective from `threat-model.md`?
 - Do existing controls documented in `threat-model.md` weaken, block, or narrow the finding?
-- Is the finding based on an abuse-path theme from Phase 1b, and if so, has it been grounded into a concrete vulnerable path?
+- Is the finding based on an abuse-path theme from Phase 1b, and if so, has it been grounded into a concrete affected path?
 - Is the finding a duplicate of another finding?
 - Is the validation plan actionable?
 
@@ -198,7 +198,7 @@ If a finding remains open, ensure its validation plan explains:
 
 - what to build or run,
 - exact input/request/command to try,
-- expected vulnerable behavior,
+- expected confirming behavior,
 - expected safe behavior,
 - evidence to capture,
 - what would reject the finding.

@@ -1,130 +1,97 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
 
-import re
-import sys
 from datetime import date
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, List
 
 import _colors as C
 
-from findings.capability.classify import (
-    decision_for,
-    describe_finding,
-    queue_key,
-    short_class,
-    try_finding_class,
-)
-from findings.constants import ROOT, FINDINGS_ROOT, NOTES_ROOT, STATUSES, DEFAULT_OUTPUT
-from findings.frontmatter import load_frontmatter, extract_sections
-from findings.ids import extract_id_from_path
+from findings.constants import DEFAULT_OUTPUT, NOTES_ROOT, ROOT, STATUSES, FindingsContext
+from findings.frontmatter import extract_sections, load_frontmatter
+from findings.ids import extract_id_from_path, iter_findings
 
 
-def iter_finding_files(status: str) -> Iterable[Path]:
-    status_dir = FINDINGS_ROOT / status
-    if not status_dir.exists():
-        return []
-
-    return sorted(status_dir.glob("CC-*.md"))
-
-
-def load_findings() -> List[Dict[str, str]]:
+def load_findings(*, ctx: FindingsContext | None = None) -> List[Dict[str, str]]:
+    ctx = ctx if ctx is not None else FindingsContext.default()
     rows: List[Dict[str, str]] = []
 
-    for status_dir_name in STATUSES:
-        for path in iter_finding_files(status_dir_name):
-            frontmatter = load_frontmatter(path)
+    for path in iter_findings(
+        None,
+        findings_root=ctx.findings_root,
+        statuses=ctx.statuses,
+        notes_root=ctx.notes_root,
+    ):
+        frontmatter = load_frontmatter(path)
 
-            validation = frontmatter.get("validation")
-            exploitation = frontmatter.get("exploitation")
-            evidence_dir = ""
-            validation_status = ""
-            exploitation_status = ""
-            exploitation_impact = ""
-            exploitation_type = ""
+        validation = frontmatter.get("validation")
+        remediation = frontmatter.get("remediation")
+        evidence_dir = ""
+        validation_status = ""
+        remediation_status = ""
+        missing_gate = ""
+        plan_dir = ""
 
-            if isinstance(validation, dict):
-                evidence_dir = str(validation.get("evidence_dir", ""))
-                validation_status = str(validation.get("status", ""))
+        if isinstance(validation, dict):
+            evidence_dir = str(validation.get("evidence_dir", ""))
+            validation_status = str(validation.get("status", ""))
+            missing_gate = str(validation.get("missing_gate") or "")
 
-            if isinstance(exploitation, dict):
-                exploitation_status = str(exploitation.get("status", ""))
-                exploitation_impact = str(exploitation.get("impact_demonstrated", ""))
-                exploitation_type = str(exploitation.get("exploit_type", ""))
+        if isinstance(remediation, dict):
+            remediation_status = str(remediation.get("status", ""))
+            plan_dir = str(remediation.get("plan_dir") or "")
 
-            nv_block = frontmatter.get("needs_validation")
-            blockers: List[str] = []
-            local_check = owner_check = ""
-            if isinstance(nv_block, dict):
-                raw_blockers = nv_block.get("blockers")
-                if isinstance(raw_blockers, list):
-                    blockers = [str(b) for b in raw_blockers if str(b).strip()]
-                local_check = str(nv_block.get("local_check") or "")
-                owner_check = str(nv_block.get("owner_check") or "")
+        standard = frontmatter.get("standard") if isinstance(frontmatter.get("standard"), dict) else {}
+        nv_block = frontmatter.get("needs_validation")
+        blockers: List[str] = []
+        local_check = owner_check = ""
+        if isinstance(nv_block, dict):
+            raw_blockers = nv_block.get("blockers")
+            if isinstance(raw_blockers, list):
+                blockers = [str(b) for b in raw_blockers if str(b).strip()]
+            local_check = str(nv_block.get("local_check") or "")
+            owner_check = str(nv_block.get("owner_check") or "")
 
-            sections = extract_sections(path)
-            files = frontmatter.get("files")
-            affected_files = ", ".join(str(item) for item in files) if isinstance(files, list) else ""
-            cwe = frontmatter.get("cwe")
-            cwe_text = ", ".join(str(item) for item in cwe) if isinstance(cwe, list) else ""
-            evidence_root = ROOT / evidence_dir if evidence_dir else None
-            recording = find_recording_reference(evidence_root) if evidence_root else ""
+        sections = extract_sections(path)
+        locations = frontmatter.get("locations")
+        location_text = ", ".join(str(item) for item in locations) if isinstance(locations, list) else ""
 
-            capability = frontmatter.get("capability")
-            capability_obj = capability if isinstance(capability, dict) else {}
-            klass = short_class(capability_obj)
-            effect = str(capability_obj.get("effect") or "")
-            gate = str(capability_obj.get("gate") or "")
-            exposure = str(capability_obj.get("exposure") or "")
-            finding_class = try_finding_class(capability_obj)
-            sentence = describe_finding(finding_class) if finding_class else ""
-            decision = decision_for(finding_class) if finding_class else ""
+        rows.append(
+            {
+                "id": str(frontmatter.get("id", extract_id_from_path(path))),
+                "status": str(frontmatter.get("status", path.parent.name)),
+                "goal": str(frontmatter.get("goal") or ""),
+                "standard_doc": str(standard.get("doc") or ""),
+                "standard_heading": str(standard.get("heading") or ""),
+                "fingerprint": str(frontmatter.get("fingerprint") or ""),
+                "confidence": str(frontmatter.get("confidence", "")),
+                "locations": location_text,
+                "title": str(frontmatter.get("title", path.stem)),
+                "validation_status": validation_status,
+                "remediation_status": remediation_status,
+                "missing_gate": missing_gate,
+                "finding_path": str(path.relative_to(ctx.root)),
+                "evidence": evidence_dir,
+                "plan_dir": plan_dir,
+                "summary": sections.get("Summary", "Pending."),
+                "what_is_wrong": sections.get("What is wrong", "Pending."),
+                "validation_result": sections.get("Validation result", "Pending."),
+                "remediation_plan": sections.get("Remediation plan", "Pending."),
+                "blockers": "; ".join(blockers),
+                "local_check": local_check,
+                "owner_check": owner_check,
+            }
+        )
 
-            rows.append(
-                {
-                    "id": str(frontmatter.get("id", extract_id_from_path(path))),
-                    "status": str(frontmatter.get("status", path.parent.name)),
-                    "capability_class": klass,
-                    "effect": effect,
-                    "gate": gate,
-                    "exposure": exposure,
-                    "decision": decision,
-                    "capability_sentence": sentence,
-                    "confidence": str(frontmatter.get("confidence", "")),
-                    "cwe": cwe_text,
-                    "category": str(frontmatter.get("category", "")),
-                    "language": str(frontmatter.get("language", "")),
-                    "target_area": str(frontmatter.get("target_area", "")),
-                    "title": str(frontmatter.get("title", path.stem)),
-                    "validation_status": validation_status,
-                    "exploitation_status": exploitation_status,
-                    "exploitation_impact": exploitation_impact,
-                    "exploitation_type": exploitation_type,
-                    "affected_files": affected_files,
-                    "finding_path": str(path.relative_to(ROOT)),
-                    "evidence": evidence_dir,
-                    "recording": recording,
-                    "summary": sections.get("Summary", "Pending."),
-                    "affected_code": sections.get("Affected code", "Pending."),
-                    "impact": sections.get("Impact", "Pending."),
-                    "validation_result": sections.get("Validation result", "Pending."),
-                    "remediation": sections.get("Remediation idea", "Pending."),
-                    "exploitation_result": sections.get("Exploitation Result", "Pending."),
-                    "demonstrated_impact": sections.get("Demonstrated Impact", "Pending."),
-                    "root_cause": sections.get("Root cause analysis", ""),
-                    "code_excerpt": vulnerable_code_excerpt(frontmatter, sections),
-                    "_finding_class": finding_class,  # type: ignore[dict-item]
-                    "fingerprint": str(frontmatter.get("fingerprint") or ""),
-                    "blockers": "; ".join(blockers),
-                    "local_check": local_check,
-                    "owner_check": owner_check,
-                }
-            )
-
-    rows.sort(key=lambda row: (STATUSES.index(row["status"]) if row["status"] in STATUSES else 99, row["id"]))
+    rows.sort(
+        key=lambda row: (
+            STATUSES.index(row["status"]) if row["status"] in STATUSES else 99,
+            row["id"],
+        )
+    )
     return rows
 
 
@@ -145,202 +112,147 @@ def read_note_excerpt(name: str, max_chars: int = 1200) -> str:
     return text
 
 
-def find_recording_reference(evidence_dir: Path) -> str:
-    recordings = evidence_dir / "exploits" / "recordings"
-    for name in ("README.md", "exploit.gif", "exploit.mp4", "exploit.cast"):
-        candidate = recordings / name
-        if candidate.exists():
-            return str(candidate.relative_to(ROOT))
-    return ""
+def cluster_by_fingerprint(rows: List[Dict[str, str]]) -> List[Dict[str, object]]:
+    """Group open findings by fingerprint. Canonical row is the first live one."""
+    open_statuses = {"CONFIRMED", "PLANNED"}
+    clusters: Dict[str, Dict[str, object]] = {}
+    order: List[str] = []
 
+    for row in rows:
+        if row["status"] not in open_statuses:
+            continue
+        fingerprint = row["fingerprint"] or row["id"]
+        if fingerprint not in clusters:
+            clusters[fingerprint] = {
+                "fingerprint": fingerprint,
+                "canonical": row,
+                "members": [row],
+            }
+            order.append(fingerprint)
+        else:
+            clusters[fingerprint]["members"].append(row)  # type: ignore[attr-defined]
 
-def first_line_hint(text: str) -> Optional[int]:
-    match = re.search(r"\bline(?:s)?\s+(\d+)", text, re.IGNORECASE)
-    if match:
-        return int(match.group(1))
-    match = re.search(r":(\d+)(?:\b|-)", text)
-    if match:
-        return int(match.group(1))
-    return None
-
-
-def vulnerable_code_excerpt(frontmatter: Dict[str, object], sections: Dict[str, str]) -> str:
-    files = frontmatter.get("files")
-    if not isinstance(files, list) or not files:
-        return "_No source file listed in finding frontmatter._"
-
-    affected_code = sections.get("Affected code", "")
-
-    explicit_file = None
-    line_hint = None
-
-    match = re.search(r"(?P<file>[\w/.-]+):(?P<line>\d+)", affected_code)
-    if match:
-        explicit_file = match.group("file")
-        line_hint = int(match.group("line"))
-    else:
-        line_hint = first_line_hint(affected_code)
-
-    relative = explicit_file if explicit_file else str(files[0])
-    path = ROOT / relative
-
-    if not path.exists() or not path.is_file():
-        if explicit_file and files and str(files[0]) != explicit_file:
-            relative = str(files[0])
-            path = ROOT / relative
-
-        if not path.exists() or not path.is_file():
-            return f"_Source file not available: `{relative}`._"
-
-    line_hint = line_hint or 1
-    start = max(1, line_hint - 3)
-    end = start + 14
-
-    source_lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    excerpt = source_lines[start - 1 : min(end, len(source_lines))]
-    language = str(frontmatter.get("language", "")).lower()
-    fence = "c" if language in {"c", "cpp", "c++"} else language
-
-    numbered = [f"{idx:>4}: {line}" for idx, line in enumerate(excerpt, start=start)]
-    return "\n".join(
-        [f"```{fence}".rstrip(), f"// {relative}:{start}-{start + len(excerpt) - 1}", *numbered, "```"]
-    )
-
-
-def summarize_root_cause(text: str) -> str:
-    if not text or text.strip().lower() == "pending.":
-        return "_Root cause not documented._"
-
-    first_paragraph = text.strip().split("\n\n")[0].strip()
-    return first_paragraph
-
-
-def _service_queue_sort_key(row: Dict[str, str]):
-    finding_class = row.get("_finding_class")
-    if finding_class is None:
-        return (1, row["id"])
-    # compare_queue is negative when worse; invert for ascending "worst first"
-    return (0, queue_sort_tuple(finding_class), row["id"])
-
-
-def queue_sort_tuple(finding_class) -> tuple:
-    # Higher ranks are worse; negate so worse sorts first under ascending sort.
-    return tuple(-rank for rank in queue_key(finding_class, "service"))
-
-
-def sort_by_service_queue(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
-    return sorted(rows, key=_service_queue_sort_key)
+    return [clusters[key] for key in order]
 
 
 def table_for(rows: List[Dict[str, str]]) -> List[str]:
     lines = [
-        "| ID | Status | Decision | Class | Effect | Gate | Exposure | Confidence | CWE | Target area | Title | Evidence | Recording |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| ID | Status | Goal | Standard | Fingerprint | Confidence | Title | Evidence |",
+        "|---|---|---|---|---|---|---|---|",
     ]
 
     if not rows:
-        lines.append("| - | - | - | - | - | - | - | - | - | - | None. | - | - |")
+        lines.append("| - | - | - | - | - | - | None. | - |")
         return lines
 
     for row in rows:
         evidence = f"`{row['evidence']}`" if row["evidence"] else "-"
-        recording = f"`{row['recording']}`" if row["recording"] else "-"
+        standard = row.get("standard_heading") or row.get("standard_doc") or "-"
         lines.append(
             f"| {row['id']} "
             f"| {row['status']} "
-            f"| {row.get('decision') or '-'} "
-            f"| {row.get('capability_class') or '-'} "
-            f"| {row.get('effect') or '-'} "
-            f"| {row.get('gate') or '-'} "
-            f"| {row.get('exposure') or '-'} "
+            f"| {row.get('goal') or '-'} "
+            f"| {standard} "
+            f"| {row.get('fingerprint') or '-'} "
             f"| {row['confidence']} "
-            f"| {row['cwe'] or '-'} "
-            f"| {row['target_area']} "
             f"| [{row['title']}]({row['finding_path']}) "
-            f"| {evidence} "
-            f"| {recording} |"
+            f"| {evidence} |"
         )
 
     return lines
 
 
-def render_detail_block(title: str, rows: List[Dict[str, str]], exploited: bool = False) -> List[str]:
-    lines: List[str] = [title, ""]
+def render_cluster_block(clusters: List[Dict[str, object]]) -> List[str]:
+    lines: List[str] = ["# Open clusters", ""]
 
-    if not rows:
+    if not clusters:
         lines.append("None.")
         lines.append("")
         return lines
 
-    for row in rows:
-        lines.append(f"## {row['id']} - {row['title']}")
+    for cluster in clusters:
+        canonical = cluster["canonical"]  # type: ignore[assignment]
+        members = cluster["members"]  # type: ignore[assignment]
+        assert isinstance(canonical, dict)
+        assert isinstance(members, list)
+        lines.append(f"## {canonical['id']} — {canonical['title']}")
         lines.append("")
-        lines.append(f"- Status: {row['status']}")
-        lines.append(f"- Decision: {row.get('decision') or '-'}")
-        lines.append(f"- Class: {row.get('capability_class') or '-'}")
-        lines.append(f"- Effect: {row.get('effect') or '-'}")
-        lines.append(f"- Gate: {row.get('gate') or '-'}")
-        lines.append(f"- Exposure: {row.get('exposure') or '-'}")
-        if row.get("capability_sentence"):
-            lines.append(f"- Outcome: {row['capability_sentence']}")
-        lines.append(f"- CWE: {row['cwe'] or '-'}")
-        if exploited:
-            lines.append(f"- Impact demonstrated: {row['exploitation_impact'] or 'Pending.'}")
-            lines.append(f"- Exploit type: {row['exploitation_type'] or 'Pending.'}")
-        else:
-            lines.append(f"- Confidence: {row['confidence']}")
-            lines.append(f"- Validation method: {row['validation_status'] or 'Pending.'}")
-        lines.append(f"- Target area: {row['target_area'] or 'unknown'}")
-        lines.append(f"- Affected files: {row['affected_files'] or 'Pending.'}")
-        lines.append(f"- Evidence: `{row['evidence']}`" if row['evidence'] else "- Evidence: Pending.")
-        if exploited:
-            exploit_artifacts = f"{row['evidence']}/exploits" if row['evidence'] else ""
-            lines.append(f"- Exploitation artifacts: `{exploit_artifacts}`" if exploit_artifacts else "- Exploitation artifacts: Pending.")
-            lines.append(f"- Recording: `{row['recording']}`" if row["recording"] else "- Recording: -")
+        lines.append(f"- Fingerprint: `{cluster['fingerprint']}`")
+        lines.append(f"- Goal: {canonical.get('goal') or '-'}")
+        lines.append(
+            f"- Standard: {canonical.get('standard_doc') or '-'} "
+            f"§ {canonical.get('standard_heading') or '-'}"
+        )
+        lines.append(f"- Status: {canonical['status']}")
+        lines.append(f"- Confidence: {canonical['confidence']}")
+        lines.append(f"- Locations: {canonical.get('locations') or 'Pending.'}")
+        lines.append(f"- Evidence: `{canonical['evidence']}`" if canonical["evidence"] else "- Evidence: Pending.")
+        if len(members) > 1:
+            member_ids = ", ".join(str(m["id"]) for m in members)
+            lines.append(f"- Cluster members: {member_ids}")
         lines.append("")
         lines.append("### Summary")
         lines.append("")
-        lines.append(row["summary"])
+        lines.append(str(canonical.get("summary") or "Pending."))
         lines.append("")
-        lines.append("### Vulnerable code excerpt")
+        lines.append("### What is wrong")
         lines.append("")
-        lines.append(row["code_excerpt"])
+        lines.append(str(canonical.get("what_is_wrong") or "Pending."))
         lines.append("")
-        lines.append("### Root cause")
+        lines.append("### Validation result")
         lines.append("")
-        lines.append(summarize_root_cause(row["root_cause"]))
+        lines.append(str(canonical.get("validation_result") or "Pending."))
         lines.append("")
-        if exploited:
-            lines.append("### Demonstrated Impact")
-            lines.append("")
-            lines.append(row["demonstrated_impact"])
-            lines.append("")
-            lines.append("### Exploitation Result")
-            lines.append("")
-            lines.append(row["exploitation_result"])
-        else:
-            lines.append("### Impact")
-            lines.append("")
-            lines.append(row["impact"])
-            lines.append("")
-            lines.append("### Validation result")
-            lines.append("")
-            lines.append(row["validation_result"])
+        lines.append("### Remediation plan")
         lines.append("")
-        lines.append("### Remediation idea")
-        lines.append("")
-        lines.append(row["remediation"])
+        lines.append(str(canonical.get("remediation_plan") or "Pending."))
         lines.append("")
 
     return lines
 
 
-def render_needs_validation_block(rows: List[Dict[str, str]]) -> List[str]:
-    """Leads blocked on a fact the source cannot show.
+def render_todo_rows(clusters: List[Dict[str, object]]) -> List[str]:
+    lines: List[str] = ["# Proposed TODO.md rows", ""]
+    if not clusters:
+        lines.append("None.")
+        lines.append("")
+        return lines
 
-    Deliberately carries no severity column: these are not confirmed
-    vulnerabilities, and a severity next to them reads as one.
-    """
+    for cluster in clusters:
+        canonical = cluster["canonical"]
+        assert isinstance(canonical, dict)
+        gate = canonical.get("missing_gate") or "name the missing gate"
+        lines.append(
+            f"- [ ] {canonical['id']}: restore "
+            f"`{canonical.get('standard_doc') or 'standards/…'}` "
+            f"§ {canonical.get('standard_heading') or '…'} "
+            f"at {canonical.get('locations') or 'location'}; "
+            f"gate: {gate}."
+        )
+    lines.append("")
+    return lines
+
+
+def render_decision_drafts_note() -> List[str]:
+    reports = ROOT / "itemdb" / "reports" / "decisions"
+    lines = ["# Decision drafts", ""]
+    if reports.exists():
+        drafts = sorted(reports.glob("*.md"))
+        if drafts:
+            for draft in drafts:
+                lines.append(f"- `{draft.relative_to(ROOT)}`")
+            lines.append("")
+            return lines
+    lines.append(
+        "None. Write a `itemdb/reports/decisions/<verb-phrase>.md` draft only when "
+        "a cluster is a new architectural choice under "
+        "`standards/documentation-standard.md` § Decisions."
+    )
+    lines.append("")
+    return lines
+
+
+def render_needs_validation_block(rows: List[Dict[str, str]]) -> List[str]:
     lines: List[str] = []
     lines.append("# Leads blocked on external facts (NEEDS_VALIDATION)")
     lines.append("")
@@ -350,8 +262,7 @@ def render_needs_validation_block(rows: List[Dict[str, str]]) -> List[str]:
         return lines
     lines.append(
         "Source-grounded leads that could not be confirmed or rejected because a "
-        "decisive fact is outside the repository and sandbox. They are not "
-        "confirmed vulnerabilities and carry no severity."
+        "decisive fact is outside the repository and sandbox."
     )
     lines.append("")
     lines.append("| ID | Title | Blocker | Local check | Owner check |")
@@ -371,25 +282,26 @@ def render_needs_validation_block(rows: List[Dict[str, str]]) -> List[str]:
 
 
 def render_report(rows: List[Dict[str, str]]) -> str:
-    exploited = sort_by_service_queue([row for row in rows if row["status"] == "EXPLOITED"])
-    confirmed = sort_by_service_queue([row for row in rows if row["status"] == "CONFIRMED"])
+    planned = [row for row in rows if row["status"] == "PLANNED"]
+    confirmed = [row for row in rows if row["status"] == "CONFIRMED"]
     pending = [row for row in rows if row["status"] == "PENDING"]
     blocked = [row for row in rows if row["status"] == "NEEDS_VALIDATION"]
     rejected = [row for row in rows if row["status"] == "REJECTED"]
     duplicate = [row for row in rows if row["status"] == "DUPLICATE"]
+    clusters = cluster_by_fingerprint(rows)
 
     lines: List[str] = []
 
-    lines.append("# CodeCome Report")
+    lines.append("# CodeBigornia Report")
     lines.append("")
     lines.append(f"Generated: {date.today().isoformat()}")
     lines.append("")
 
-    lines.append("# Executive summary")
+    lines.append("# Target summary")
     lines.append("")
     lines.append(
-        f"This report summarizes the current CodeCome workspace state. "
-        f"It includes {len(exploited)} exploited finding(s), "
+        f"This report summarizes the current CodeBigornia workspace state. "
+        f"It includes {len(planned)} planned finding(s), "
         f"{len(confirmed)} confirmed finding(s), "
         f"{len(pending)} finding(s) still pending review or validation, "
         f"{len(blocked)} lead(s) blocked on facts outside the source (NEEDS_VALIDATION), "
@@ -397,54 +309,30 @@ def render_report(rows: List[Dict[str, str]]) -> str:
         f"{len(duplicate)} duplicate finding(s)."
     )
     lines.append("")
-
-    all_proven = exploited + confirmed
-    if all_proven:
-        top = sort_by_service_queue(all_proven)[0]
-        top_label = top.get("capability_class") or top.get("effect") or top["id"]
-        sentence = top.get("capability_sentence") or ""
-        if sentence:
-            lines.append(
-                f"Highest queued proven outcome (service policy): **{top_label}** — {sentence}"
-            )
-        else:
-            lines.append(f"Highest queued proven outcome (service policy): **{top_label}**.")
-    else:
-        lines.append("No findings are currently confirmed or exploited.")
+    lines.append(f"Open clusters by fingerprint: **{len(clusters)}**.")
     lines.append("")
 
-    lines.append("# Target overview")
+    lines.append("# Applicability")
     lines.append("")
-    lines.append("The following target overview is based on reconnaissance notes, if available.")
+    lines.append(read_note_excerpt("applicability.md"))
     lines.append("")
     lines.append("## Target profile")
     lines.append("")
     lines.append(read_note_excerpt("target-profile.md"))
     lines.append("")
-    lines.append("## Attack surface")
-    lines.append("")
-    lines.append(read_note_excerpt("attack-surface.md"))
-    lines.append("")
 
     lines.append("# Methodology")
     lines.append("")
-    lines.append("CodeCome uses a phased workflow:")
+    lines.append("CodeBigornia uses a phased workflow:")
     lines.append("")
-    lines.append("1. Target reconnaissance.")
-    lines.append("2. Vulnerability hypothesis generation.")
-    lines.append("3. Counter-analysis and deduplication.")
-    lines.append("4. Sandboxed validation.")
-    lines.append("5. Exploit development and impact demonstration.")
-    lines.append("6. Markdown reporting.")
+    lines.append("1. Profile and applicability.")
+    lines.append("2. Gap hypotheses.")
+    lines.append("3. Counter-analysis.")
+    lines.append("4. Validation.")
+    lines.append("5. Remediation planning.")
+    lines.append("6. Reporting.")
     lines.append("")
     lines.append("This report is generated from files under `itemdb/`.")
-    lines.append("")
-
-    lines.append("# Scope")
-    lines.append("")
-    lines.append("Default source scope: `src/`.")
-    lines.append("")
-    lines.append("Refer to `codecome.yml` and `itemdb/notes/` for exact scope and assumptions.")
     lines.append("")
 
     lines.append("# Findings summary")
@@ -452,8 +340,9 @@ def render_report(rows: List[Dict[str, str]]) -> str:
     lines.extend(table_for(rows))
     lines.append("")
 
-    lines.extend(render_detail_block("# Exploited findings", exploited, exploited=True))
-    lines.extend(render_detail_block("# Confirmed findings", confirmed))
+    lines.extend(render_cluster_block(clusters))
+    lines.extend(render_todo_rows(clusters))
+    lines.extend(render_decision_drafts_note())
 
     lines.append("# Findings needing validation")
     lines.append("")
@@ -474,10 +363,10 @@ def render_report(rows: List[Dict[str, str]]) -> str:
 
     lines.append("# Evidence summary")
     lines.append("")
-    if exploited or confirmed:
-        for row in exploited + confirmed:
+    if planned or confirmed:
+        for row in planned + confirmed:
             evidence = row["evidence"] or "No evidence directory listed."
-            status_label = f" ({row['status']})" if row["status"] == "EXPLOITED" else ""
+            status_label = f" ({row['status']})" if row["status"] == "PLANNED" else ""
             lines.append(f"- `{row['id']}`{status_label}: `{evidence}`")
     else:
         lines.append("No confirmed evidence is currently available.")
@@ -487,9 +376,8 @@ def render_report(rows: List[Dict[str, str]]) -> str:
     lines.append("")
     lines.append("- This report is generated from local Markdown artifacts.")
     lines.append("- Findings may have been generated by AI and should receive human review.")
-    lines.append("- Unvalidated findings are hypotheses, not confirmed vulnerabilities.")
+    lines.append("- Unvalidated findings are hypotheses, not confirmed gaps.")
     lines.append("- Runtime validation depends on the local sandbox being representative.")
-    lines.append("- Production systems are not tested by default.")
     lines.append("")
 
     lines.append("# Recommended next steps")
@@ -498,13 +386,14 @@ def render_report(rows: List[Dict[str, str]]) -> str:
         lines.append("- Validate remaining findings under `itemdb/findings/PENDING/`.")
     if blocked:
         lines.append(
-            "- Resolve the blockers listed under *Leads blocked on external facts* "
-            "with the named owners, then re-run Phase 4 on those findings."
+            "- Resolve the blockers listed under *Leads blocked on external facts*, "
+            "then re-run Phase 4 on those findings."
         )
-    if not pending and not blocked:
-        lines.append("- Run reconnaissance and hypothesis generation to create findings.")
+    if confirmed and not planned:
+        lines.append("- Write remediation plans for CONFIRMED findings (Phase 5).")
+    if not pending and not blocked and not confirmed and not planned:
+        lines.append("- Run Phase 1 and Phase 2 to create findings.")
     lines.append("- Review generated findings manually.")
-    lines.append("- Improve target-specific sandbox support as needed.")
     lines.append("- Regenerate `itemdb/index.md` and this report after changes.")
     lines.append("")
 
@@ -520,7 +409,7 @@ def render_report(rows: List[Dict[str, str]]) -> str:
 
 def build_parser():
     import argparse
-    parser = argparse.ArgumentParser(description="Render a CodeCome Markdown report.")
+    parser = argparse.ArgumentParser(description="Render a CodeBigornia Markdown report.")
 
     parser.add_argument(
         "--output",

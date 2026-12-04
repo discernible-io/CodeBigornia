@@ -31,7 +31,7 @@ The manifest contains a ``health`` block with ``usable`` and ``classification`` 
 
 - **If ``health.usable`` is true**, the following artifacts may exist under
   ``itemdb/codeql/runs/<run-id>/``. Treat them as reconnaissance evidence, not proof
-  of vulnerability:
+  of a finding:
   - ``normalized/alerts.yml`` — Normalized CodeQL alerts with source/sink/flow.
   - ``normalized/file-signals.yml`` — Per-file CodeQL signal scores.
   - ``codeql-summary.md`` — Human-readable CodeQL summary.
@@ -131,7 +131,7 @@ Document:
 
 - How the target is tested (unit, integration, E2E, fuzzing).
 - Whether a sandbox runtime is achievable.
-- Recommended validation methods for each vulnerability class identified in `attack-surface.md`.
+- Recommended validation methods for each finding class identified in `attack-surface.md`.
 - Whether static-only or nested-virt validation models apply (requires explicit justification).
 
 ### `interesting-files.md`
@@ -173,9 +173,9 @@ Prioritize files that contain or strongly influence:
 - network-facing protocol handlers,
 - sandbox, policy, or permission enforcement.
 
-For each high-risk file, include concrete reasons, likely entry points, sources, sinks, trust boundaries, suggested vulnerability classes, suggested skills, and suggested validation methods when inferable.
+For each high-risk file, include concrete reasons, likely entry points, sources, sinks, trust boundaries, suggested finding classes, suggested skills, and suggested validation methods when inferable.
 
-For `suggested_skills`, include the target-type skill when one applies (for example `c-cpp-security`, `php-security`) and also the **domain companion skills** whose vulnerability classes fit the file. Available domain companions:
+For `suggested_skills`, include the target-type skill when one applies (for example `c-cpp-security`, `php-security`) and also the **domain companion skills** whose finding classes fit the file. Available domain companions:
 
 - `web-protocol-auth`: HTTP/auth/session/OAuth/CSRF/SSRF/request-handling flaws,
 - `core-attack-classes`: injection, deserialization, path traversal, template and parser abuse,
@@ -255,7 +255,7 @@ Instead:
 - Do not assume the target can be built.
 - Do not assume the target can be executed.
 - Do not modify files under `src/`.
-- Do not generate low-confidence vulnerability findings during reconnaissance.
+- Do not generate low-confidence findings during reconnaissance.
 - Do not rely only on filenames, comments, or labels.
 - Be explicit about uncertainty.
 - Prefer useful notes over exhaustive dumps.

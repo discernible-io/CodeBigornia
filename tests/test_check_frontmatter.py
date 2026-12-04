@@ -2,114 +2,85 @@ from __future__ import annotations
 
 from conftest import load_tool_module
 
-
-CAPABILITY_EMPTY = """capability:
-  forbidden: true
-  disposition: ""
-  exposure: ""
-  gate: ""
-  cooperation: ""
-  boundary: ""
-  effect: ""
-  scope: ""
-  durability: ""
-"""
-
-CAPABILITY_FULL = """capability:
-  forbidden: true
-  disposition: live
-  exposure: internet
-  gate: none
-  cooperation: ambient
-  effect: execute-on-host
-  boundary: host
-  scope: fleet
-  durability: once
-"""
-
-VALID_FRONTMATTER = f"""---
-id: "CC-0001"
-title: "Valid finding"
-status: "PENDING"
-{CAPABILITY_EMPTY}confidence: "LOW"
-category: "Test"
-cwe: []
-language: "python"
-target_area: "api"
-files: []
-symbols: []
-entry_points: []
-sources: []
-sinks: []
-trust_boundary: "http"
-assets_at_risk: []
-validation:
-  status: "NOT_STARTED"
-  methods: []
-  evidence_dir: "itemdb/evidence/CC-0001"
-  summary: ""
-exploitation:
-  status: "NOT_STARTED"
-  impact_demonstrated: ""
-  exploit_type: ""
-  capability_before: {{}}
-  capability_after: {{}}
-  artifacts_dir: "itemdb/evidence/CC-0001/exploits"
-  summary: ""
-created_at: "2026-01-01"
-updated_at: "2026-01-01"
----
-
+VALID_BODY = """
 # Summary
 
 Pending.
 """
 
-
-CONFIRMED_FRONTMATTER = f"""---
-id: "CC-0001"
+MINIMAL_FM = """---
+id: "{id}"
 title: "Valid finding"
-status: "CONFIRMED"
-{CAPABILITY_FULL}confidence: "CONFIRMED"
-category: "Test"
-cwe: []
-language: "python"
-target_area: "api"
-files: []
+fingerprint: ""
+status: "{status}"
+confidence: "LOW"
+goal: ""
+standard:
+  doc: ""
+  heading: ""
+  decision: ""
+locations: []
 symbols: []
-entry_points: []
-sources: []
-sinks: []
-trust_boundary: "http"
-assets_at_risk: []
+allowance:
+  fallback: ""
+  generator: ""
+  named_consumer: ""
+check:
+  kind: ""
+  named_by: ""
+  command: ""
+  confirms_when: ""
+  rejects_when: ""
+needs_validation:
+  blockers: []
+  local_check: ""
+  owner_check: ""
 validation:
-  status: "CONFIRMED"
-  methods: []
-  evidence_dir: "itemdb/evidence/CC-0001"
-  summary: ""
-exploitation:
   status: "NOT_STARTED"
-  impact_demonstrated: ""
-  exploit_type: ""
-  capability_before: {{}}
-  capability_after: {{}}
-  artifacts_dir: "itemdb/evidence/CC-0001/exploits"
+  methods: []
+  evidence_dir: "itemdb/evidence/{id}"
+  missing_gate: ""
+  summary: ""
+remediation:
+  status: "{remediation_status}"
+  crosses_module_boundary: null
+  accepted_by: ""
+  accepted_at: ""
+  plan_dir: "itemdb/evidence/{id}/plan"
   summary: ""
 created_at: "2026-01-01"
 updated_at: "2026-01-01"
 ---
-
-# Summary
-
-Pending.
 """
+
+
+def _fm(
+    *,
+    id: str = "CB-0001",
+    status: str = "PENDING",
+    remediation_status: str = "NOT_STARTED",
+    goal: str = "",
+    extra: str = "",
+) -> str:
+    text = MINIMAL_FM.format(
+        id=id,
+        status=status,
+        remediation_status=remediation_status,
+    )
+    text = text.replace('goal: ""', f'goal: "{goal}"', 1)
+    if status in ("CONFIRMED", "PLANNED", "NEEDS_VALIDATION"):
+        text = text.replace('named_by: ""', 'named_by: "standards/coding-standard.md § Tests"', 1)
+        text = text.replace('kind: ""', 'kind: "search"', 1)
+    if status in ("CONFIRMED", "PLANNED"):
+        text = text.replace('confidence: "LOW"', 'confidence: "CONFIRMED"', 1)
+    return text + extra + VALID_BODY
 
 
 def test_validate_frontmatter_happy_path(tmp_path):
     module = load_tool_module("check_frontmatter", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CC-0001-valid.md"
+    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CB-0001-valid.md"
     finding.parent.mkdir(parents=True)
-    finding.write_text(VALID_FRONTMATTER, encoding="utf-8")
+    finding.write_text(_fm(status="PENDING"), encoding="utf-8")
 
     errors = module.validate_finding(finding)
     assert errors == []
@@ -117,198 +88,95 @@ def test_validate_frontmatter_happy_path(tmp_path):
 
 def test_validate_frontmatter_status_directory_mismatch(tmp_path):
     module = load_tool_module("check_frontmatter_mismatch", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "CONFIRMED" / "CC-0001-valid.md"
+    finding = tmp_path / "itemdb" / "findings" / "CONFIRMED" / "CB-0001-valid.md"
     finding.parent.mkdir(parents=True)
-    finding.write_text(VALID_FRONTMATTER, encoding="utf-8")
+    finding.write_text(_fm(status="PENDING"), encoding="utf-8")
 
     errors = module.validate_finding(finding)
     assert any("status mismatch" in e for e in errors)
 
 
-EXPLOITED_FRONTMATTER_TEMPLATE = """---
-id: "CC-0001"
-title: "Exploited finding"
-status: "EXPLOITED"
-capability:
-  forbidden: true
-  disposition: live
-  exposure: internet
-  gate: none
-  cooperation: ambient
-  effect: execute-on-host
-  boundary: host
-  scope: fleet
-  durability: once
-confidence: "CONFIRMED"
-category: "Test"
-cwe: {cwe}
-language: "c"
-target_area: "parser"
-files: []
-symbols: []
-entry_points: []
-sources: []
-sinks: []
-trust_boundary: "input"
-assets_at_risk: []
-validation:
-  status: "CONFIRMED"
-  methods: []
-  evidence_dir: "itemdb/evidence/CC-0001"
-  summary: ""
-exploitation:
-  status: "DEMONSTRATED"
-  impact_demonstrated: "RCE demonstrated"
-  exploit_type: "stack_overflow_rce"
-  capability_before: {{}}
-  capability_after: {{}}
-  artifacts_dir: "itemdb/evidence/CC-0001/exploits"
-  summary: ""
-created_at: "2026-01-01"
-updated_at: "2026-01-01"
----
-
-# Summary
-
-Exploited.
-
-# Root cause analysis
-
-The vulnerable code reaches a dangerous sink without the required validation.
-
-# Data flow
-
-Not applicable. This fixture is not modeling an input-driven bug.
-
-# Inputs and preconditions
-
-The test fixture assumes the vulnerable path is reachable.
-
-# Recording
-
-No recording exists for this unit-test fixture.
-
-# Remediation idea
-
-```c
-safe_call();
-```
-"""
-
-
-def test_validate_frontmatter_exploited_requires_cwe(tmp_path):
-    module = load_tool_module("check_frontmatter_cwe_required", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "EXPLOITED" / "CC-0001-no-cwe.md"
+def test_validate_frontmatter_planned_requires_accepted_remediation(tmp_path):
+    module = load_tool_module("check_frontmatter_planned", "tools/check-frontmatter.py")
+    finding = tmp_path / "itemdb" / "findings" / "PLANNED" / "CB-0001-planned.md"
     finding.parent.mkdir(parents=True)
     finding.write_text(
-        EXPLOITED_FRONTMATTER_TEMPLATE.format(cwe="[]"),
+        _fm(status="PLANNED", remediation_status="PROPOSED"),
         encoding="utf-8",
     )
 
     errors = module.validate_finding(finding)
-    assert any("EXPLOITED status requires at least one CWE id" in e for e in errors)
+    assert any("requires remediation.status ACCEPTED" in e for e in errors)
 
 
-def test_validate_frontmatter_exploited_with_cwe_passes(tmp_path):
-    module = load_tool_module("check_frontmatter_cwe_ok", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "EXPLOITED" / "CC-0001-with-cwe.md"
+def test_validate_frontmatter_planned_requires_plan_readme(tmp_path):
+    module = load_tool_module("check_frontmatter_planned_readme", "tools/check-frontmatter.py")
+    finding = tmp_path / "itemdb" / "findings" / "PLANNED" / "CB-0001-planned.md"
     finding.parent.mkdir(parents=True)
     finding.write_text(
-        EXPLOITED_FRONTMATTER_TEMPLATE.format(cwe='["CWE-121"]'),
+        _fm(status="PLANNED", remediation_status="ACCEPTED"),
         encoding="utf-8",
     )
 
-    errors = module.validate_finding(finding)
+    errors = module.validate_finding(finding, root=tmp_path)
+    assert any("plan/README.md" in e for e in errors)
+
+
+def test_validate_frontmatter_planned_with_plan_readme_passes(tmp_path):
+    module = load_tool_module("check_frontmatter_planned_ok", "tools/check-frontmatter.py")
+    finding = tmp_path / "itemdb" / "findings" / "PLANNED" / "CB-0001-planned.md"
+    finding.parent.mkdir(parents=True)
+    plan_dir = tmp_path / "itemdb" / "evidence" / "CB-0001" / "plan"
+    plan_dir.mkdir(parents=True)
+    (plan_dir / "README.md").write_text("# Plan\n", encoding="utf-8")
+    finding.write_text(
+        _fm(status="PLANNED", remediation_status="ACCEPTED", goal="safe to change"),
+        encoding="utf-8",
+    )
+
+    errors = module.validate_finding(finding, root=tmp_path)
     assert errors == []
 
 
-def test_validate_frontmatter_rejects_malformed_cwe(tmp_path):
-    module = load_tool_module("check_frontmatter_cwe_bad", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "EXPLOITED" / "CC-0001-bad-cwe.md"
+def test_validate_frontmatter_confirmed_requires_populated_goal(tmp_path):
+    module = load_tool_module("check_frontmatter_goal", "tools/check-frontmatter.py")
+    finding = tmp_path / "itemdb" / "findings" / "CONFIRMED" / "CB-0001-goal.md"
     finding.parent.mkdir(parents=True)
-    finding.write_text(
-        EXPLOITED_FRONTMATTER_TEMPLATE.format(cwe='["not-a-cwe"]'),
-        encoding="utf-8",
-    )
+    finding.write_text(_fm(status="CONFIRMED"), encoding="utf-8")
 
     errors = module.validate_finding(finding)
-    assert any("invalid cwe entry" in e for e in errors)
+    assert any("requires a populated goal" in e for e in errors)
 
 
-def test_validate_frontmatter_exploited_requires_body_sections(tmp_path):
-    module = load_tool_module("check_frontmatter_exploited_body", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "EXPLOITED" / "CC-0001-missing-body.md"
+def test_validate_frontmatter_rejects_invalid_goal(tmp_path):
+    module = load_tool_module("check_frontmatter_bad_goal", "tools/check-frontmatter.py")
+    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CB-0001-bad-goal.md"
     finding.parent.mkdir(parents=True)
-    finding.write_text(
-        EXPLOITED_FRONTMATTER_TEMPLATE.format(cwe='["CWE-121"]')
-        .split("# Root cause analysis", 1)[0],
-        encoding="utf-8",
-    )
+    text = _fm(status="PENDING").replace('goal: ""', 'goal: "critical"')
+    finding.write_text(text, encoding="utf-8")
 
     errors = module.validate_finding(finding)
-    assert any("EXPLOITED status requires #Root cause analysis section" in e for e in errors)
+    assert any("invalid goal" in e for e in errors)
 
 
-def test_validate_frontmatter_confirmed_requires_remediation_code(tmp_path):
-    module = load_tool_module("check_frontmatter_remediation_code", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "CONFIRMED" / "CC-0001-no-remediation-code.md"
+def test_validate_frontmatter_rejects_invalid_check_kind(tmp_path):
+    module = load_tool_module("check_frontmatter_bad_kind", "tools/check-frontmatter.py")
+    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CB-0001-bad-kind.md"
     finding.parent.mkdir(parents=True)
-    finding.write_text(
-        CONFIRMED_FRONTMATTER + "\n# Remediation idea\n\nUse a safe call, but no code block.\n",
-        encoding="utf-8",
-    )
+    text = _fm(status="PENDING").replace('kind: ""', 'kind: "manual"')
+    finding.write_text(text, encoding="utf-8")
 
     errors = module.validate_finding(finding)
-    assert any("requires #Remediation idea with corrected-code excerpt" in e for e in errors)
-
-
-def test_validate_frontmatter_confirmed_requires_populated_capability(tmp_path):
-    module = load_tool_module("check_frontmatter_capability_required", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "CONFIRMED" / "CC-0001-empty-capability.md"
-    finding.parent.mkdir(parents=True)
-    finding.write_text(
-        VALID_FRONTMATTER.replace('status: "PENDING"', 'status: "CONFIRMED"')
-        + "\n# Remediation idea\n\n```c\nsafe();\n```\n",
-        encoding="utf-8",
-    )
-
-    errors = module.validate_finding(finding)
-    assert any("requires populated capability." in e for e in errors)
-
-
-def test_validate_frontmatter_rejects_invalid_effect(tmp_path):
-    module = load_tool_module("check_frontmatter_bad_effect", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CC-0001-bad-effect.md"
-    finding.parent.mkdir(parents=True)
-    finding.write_text(
-        VALID_FRONTMATTER.replace('effect: ""', 'effect: "critical"'),
-        encoding="utf-8",
-    )
-
-    errors = module.validate_finding(finding)
-    assert any("capability.effect must be one of" in e for e in errors)
-
-
-def test_validate_frontmatter_allows_forbidden_false(tmp_path):
-    module = load_tool_module("check_frontmatter_permitted", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CC-0001-permitted.md"
-    finding.parent.mkdir(parents=True)
-    finding.write_text(
-        VALID_FRONTMATTER.replace("forbidden: true", "forbidden: false"),
-        encoding="utf-8",
-    )
-
-    errors = module.validate_finding(finding)
-    assert errors == []
+    assert any("invalid check.kind" in e for e in errors)
 
 
 def test_validate_frontmatter_reports_yaml_parse_error(tmp_path):
     module = load_tool_module("check_frontmatter_yaml_error", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CC-0002-invalid-yaml.md"
+    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CB-0002-invalid-yaml.md"
     finding.parent.mkdir(parents=True)
     finding.write_text(
         """---
-id: "CC-0002"
+id: "CB-0002"
 title: "Invalid yaml"
 status: "PENDING"
 validation:
@@ -328,21 +196,21 @@ Broken.
     assert "while parsing a block mapping" in errors[0]
 
 
-def test_validate_rejects_bare_cc_xxxx_filename(tmp_path):
+def test_validate_rejects_bare_cb_xxxx_filename(tmp_path):
     module = load_tool_module("check_frontmatter_bare_name", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CC-0001.md"
+    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CB-0001.md"
     finding.parent.mkdir(parents=True)
-    finding.write_text(VALID_FRONTMATTER, encoding="utf-8")
+    finding.write_text(_fm(), encoding="utf-8")
 
     errors = module.validate_finding(finding)
-    assert any("bare CC-XXXX.md names are not allowed" in e for e in errors)
+    assert any("bare CB-XXXX.md names are not allowed" in e for e in errors)
 
 
 def test_validate_accepts_slug_filename(tmp_path):
     module = load_tool_module("check_frontmatter_slug", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CC-0001-some-finding.md"
+    finding = tmp_path / "itemdb" / "findings" / "PENDING" / "CB-0001-some-finding.md"
     finding.parent.mkdir(parents=True)
-    finding.write_text(VALID_FRONTMATTER, encoding="utf-8")
+    finding.write_text(_fm(), encoding="utf-8")
 
     errors = module.validate_finding(finding)
     assert errors == []
@@ -350,15 +218,14 @@ def test_validate_accepts_slug_filename(tmp_path):
 
 def test_validate_rejects_bare_with_valid_frontmatter(tmp_path):
     module = load_tool_module("check_frontmatter_bare_valid_fm", "tools/check-frontmatter.py")
-    finding = tmp_path / "itemdb" / "findings" / "CONFIRMED" / "CC-0003.md"
+    finding = tmp_path / "itemdb" / "findings" / "CONFIRMED" / "CB-0003.md"
     finding.parent.mkdir(parents=True)
     finding.write_text(
-        CONFIRMED_FRONTMATTER.replace('id: "CC-0001"', 'id: "CC-0003"')
-        + "\n# Remediation idea\n\n```c\nsafe();\n```\n",
+        _fm(id="CB-0003", status="CONFIRMED"),
         encoding="utf-8",
     )
 
     errors = module.validate_finding(finding)
-    filename_errors = [e for e in errors if "bare CC-XXXX.md names" in e]
+    filename_errors = [e for e in errors if "bare CB-XXXX.md names" in e]
     assert len(filename_errors) == 1
-    assert "CC-0003.md" in filename_errors[0]
+    assert "CB-0003.md" in filename_errors[0]

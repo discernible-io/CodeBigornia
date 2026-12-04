@@ -439,12 +439,12 @@ class TestFindLatestSummary:
         runs_dir.mkdir()
         monkeypatch.setattr(rsm, "ROOT", tmp_path)
 
-        p = runs_dir / "phase-4-CC-0001-summary-test.md"
+        p = runs_dir / "phase-4-CB-0001-summary-test.md"
         p.write_text("content")
 
-        result = find_latest_summary("4", "CC-0001")
+        result = find_latest_summary("4", "CB-0001")
         assert result is not None
-        assert result.name == "phase-4-CC-0001-summary-test.md"
+        assert result.name == "phase-4-CB-0001-summary-test.md"
 
     def test_returns_none_when_no_match(self, tmp_path, monkeypatch):
         import codecome.run_summary_questions as rsm
@@ -505,14 +505,14 @@ class TestFindLatestSummarySweepExclusion:
         runs_dir.mkdir()
         monkeypatch.setattr(rsm, "ROOT", tmp_path)
 
-        finding_summary = runs_dir / "phase-2-CC-0001-summary-2026-06-12.md"
+        finding_summary = runs_dir / "phase-2-CB-0001-summary-2026-06-12.md"
         finding_summary.write_text("finding scoped")
         base_time = time.time()
         os.utime(finding_summary, (base_time, base_time))
 
-        result = find_latest_summary("2", "CC-0001")
+        result = find_latest_summary("2", "CB-0001")
         assert result is not None
-        assert result.name == "phase-2-CC-0001-summary-2026-06-12.md"
+        assert result.name == "phase-2-CB-0001-summary-2026-06-12.md"
 
     def test_explicit_exclude_pattern_extends_default(self, tmp_path, monkeypatch):
         import codecome.run_summary_questions as rsm

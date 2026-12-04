@@ -3,17 +3,18 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
-
 from findings.constants import (
-    FindingsContext,
+    CHECK_KINDS,
     EVIDENCE_ROOT,
+    FILE_RISK_INDEX_PATH,
     FINDINGS_ROOT,
+    GOAL_LABELS,
+    ITEMDB_ROOT,
+    LIVE_STATUSES,
     NOTES_ROOT,
     REPORTS_ROOT,
-    ITEMDB_ROOT,
-    FILE_RISK_INDEX_PATH,
     STATUSES,
+    FindingsContext,
 )
 
 
@@ -27,7 +28,7 @@ class TestFindingsContextDuplicate:
         )
 
     def test_import_does_not_raise(self):
-        from findings.constants import FindingsContext as _
+        from findings.constants import FindingsContext as _  # noqa: F401
 
 
 class TestFindingsContextDefaultConstruction:
@@ -40,6 +41,7 @@ class TestFindingsContextDefaultConstruction:
 
     def test_default_context_root(self):
         from findings.constants import ROOT as CONSTANTS_ROOT
+
         ctx = FindingsContext()
         assert ctx.root == CONSTANTS_ROOT
 
@@ -82,21 +84,42 @@ class TestPathConstants:
 
     def test_index_path_under_itemdb(self):
         from findings.constants import INDEX_PATH
+
         assert INDEX_PATH == ITEMDB_ROOT / "index.md"
+
+
+class TestStatusAndSchemaConstants:
+    def test_statuses_include_planned_not_exploited(self):
+        assert "PLANNED" in STATUSES
+        assert "EXPLOITED" not in STATUSES
+
+    def test_live_statuses_include_planned_not_exploited(self):
+        assert "PLANNED" in LIVE_STATUSES
+        assert "EXPLOITED" not in LIVE_STATUSES
+
+    def test_goal_labels_nonempty(self):
+        assert "safe to change" in GOAL_LABELS
+        assert len(GOAL_LABELS) >= 9
+
+    def test_check_kinds(self):
+        assert CHECK_KINDS == frozenset({"search", "test", "openapi-diff", "ci-script"})
 
 
 class TestHelperFunctions:
     def test_evidence_dir_for(self):
         from findings.constants import evidence_dir_for
-        result = evidence_dir_for("CC-0001")
-        assert result == EVIDENCE_ROOT / "CC-0001"
 
-    def test_exploits_dir_for(self):
-        from findings.constants import exploits_dir_for
-        result = exploits_dir_for("CC-0001")
-        assert result == EVIDENCE_ROOT / "CC-0001" / "exploits"
+        result = evidence_dir_for("CB-0001")
+        assert result == EVIDENCE_ROOT / "CB-0001"
+
+    def test_plan_dir_for(self):
+        from findings.constants import plan_dir_for
+
+        result = plan_dir_for("CB-0001")
+        assert result == EVIDENCE_ROOT / "CB-0001" / "plan"
 
     def test_finding_status_dir(self):
         from findings.constants import finding_status_dir
+
         result = finding_status_dir("CONFIRMED")
         assert result == FINDINGS_ROOT / "CONFIRMED"

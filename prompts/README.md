@@ -123,7 +123,7 @@ Default report path:
 
 This local report is a lightweight snapshot. Use `make phase-6` for the
 full reporting pass. Phase 6 surfaces `CWE` and `Recording` columns,
-vulnerable-code excerpts, and root-cause summaries; recordings are
+affected-code excerpts, and root-cause summaries; recordings are
 referenced by relative path (binaries are never embedded).
 
 ## Notes
@@ -133,25 +133,22 @@ referenced by relative path (binaries are never embedded).
 - Target-specific behavior should come from skills under `.opencode/skills/`.
 - Phase 1c records applicable domain companion skills in `suggested_skills`; Phase 2 prompts load them alongside the target-type skill.
 - Every new finding needs a `fingerprint`; leads blocked on external facts go to `NEEDS_VALIDATION`.
-- Do not present unvalidated hypotheses as confirmed vulnerabilities.
+- Do not present unvalidated hypotheses as confirmed findings.
 - `make check` warns when optional recording tools (`asciinema`, `agg`,
   `ffmpeg`, `Xvfb`) are missing; warnings do not fail the gate.
 
 ## License
 
-CodeCome is dual-licensed under your choice of:
+CodeBigornia is licensed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`).
 
-- GNU General Public License version 3 or later (`GPL-3.0-or-later`), or
-- GNU Affero General Public License version 3 or later (`AGPL-3.0-or-later`).
-
-SPDX expression: `GPL-3.0-or-later OR AGPL-3.0-or-later`.
+SPDX expression: `GPL-3.0-or-later`.
 
 The files under `templates/sandboxes/` are an exception: they are
 licensed under the **MIT License** so they can be copied into user
 workspaces without imposing copyleft obligations on those user
 projects.
 
-See `LICENSE`, `AGPL-LICENSE`, `templates/sandboxes/LICENSE`, and
+See `LICENSE`, `templates/sandboxes/LICENSE`, and
 `NOTICE`. Contributions are accepted under the terms described in
 `CONTRIBUTING.md`.
 

@@ -1,6 +1,6 @@
-# CodeCome Phase 2: Vulnerability Hypothesis Generation
+# CodeCome Phase 2: Finding Hypothesis Generation
 
-You are performing CodeCome Phase 2: vulnerability hypothesis generation.
+You are performing CodeCome Phase 2: finding hypothesis generation.
 
 ## Required reading
 
@@ -38,7 +38,7 @@ Beyond the target-type skills above, load the domain companion skills that apply
 - `.opencode/skills/desktop-mobile-ipc/SKILL.md`
 - `.opencode/skills/ai-llm-security/SKILL.md`
 
-Load only the companions that clearly apply to the target; use their checklists to widen the vulnerability classes you consider, not to create findings from labels alone.
+Load only the companions that clearly apply to the target; use their checklists to widen the finding classes you consider, not to create findings from labels alone.
 
 ## Target & Scope
 
@@ -50,15 +50,15 @@ Use Phase 1 reconnaissance notes under:
 
     itemdb/notes/
 
-If `itemdb/notes/file-risk-index.yml` exists, use it to guide your attention to high-risk areas. **CRITICAL RULE:** In this global Phase 2 pass, focus on **macro-level vulnerabilities**: cross-component trust boundaries, architectural flaws, project-wide logic, and broad attack surfaces.
+If `itemdb/notes/file-risk-index.yml` exists, use it to guide your attention to high-risk areas. **CRITICAL RULE:** In this global Phase 2 pass, focus on **macro-level findings**: cross-component trust boundaries, architectural flaws, project-wide logic, and broad attack surfaces.
 
-Use `itemdb/notes/threat-model.md` to prioritize hypotheses around assets, attacker capabilities, explicit non-capabilities, existing controls, and abuse-path themes. Do not convert an abuse-path theme into a finding unless you identify a concrete, repository-backed vulnerable path with attacker control, trust-boundary crossing, security-relevant impact, and an actionable validation plan. 
+Use `itemdb/notes/threat-model.md` to prioritize hypotheses around assets, attacker capabilities, explicit non-capabilities, existing controls, and abuse-path themes. Do not convert an abuse-path theme into a finding unless you identify a concrete, repository-backed affected path with attacker control, trust-boundary crossing, security-relevant impact, and an actionable validation plan. 
 
-Do NOT perform exhaustive line-by-line deep dives of individual files. Leave deep, line-by-line vulnerability hunting for the optional `make sweep` tool. Your goal here is to establish the broad, high-impact hypotheses that span the architecture.
+Do NOT perform exhaustive line-by-line deep dives of individual files. Leave deep, line-by-line finding discovery for the optional `make sweep` tool. Your goal here is to establish the broad, high-impact hypotheses that span the architecture.
 
 ## Goal
 
-Create precise vulnerability hypotheses as Markdown findings under:
+Create precise finding hypotheses as Markdown findings under:
 
     itemdb/findings/PENDING/
 
@@ -217,7 +217,7 @@ If the target is a benchmark corpus:
 
 - do not rely only on filenames, directory names, comments, function names, or benchmark labels,
 - explain the code-level weakness,
-- distinguish vulnerable and safe variants when applicable,
+- distinguish affected and safe variants when applicable,
 - include benchmark label analysis when useful,
 - keep confidence low if the issue is mostly inferred from labels.
 

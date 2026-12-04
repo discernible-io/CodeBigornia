@@ -141,7 +141,7 @@ before proceeding.
 
 - Do not modify files under `src/`.
 - Do not overwrite a `sandbox/` that lacks `CODECOME-GENERATED.md`. If the sandbox already works, move on; if it needs replacement, halt with the halt protocol and inform the user to re-run with `--force` (which moves the prior content to `sandbox/.backup-<timestamp>/`).
-- Do not generate vulnerability findings.
+- Do not generate findings.
 - If sandbox bootstrap depends on missing user context, do not ask in non-interactive mode unless bootstrap is blocked. Record the question in `sandbox-plan.md` and the run summary file. If bootstrap is blocked, use the halt protocol.
 
 ## Final response

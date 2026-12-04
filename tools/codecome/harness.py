@@ -1,5 +1,6 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """
 Phase harness: retry/resume loop, server lifecycle, and completion
@@ -39,7 +40,7 @@ def _pending_finding_count() -> int:
     pending_dir = ROOT / "itemdb" / "findings" / "PENDING"
     if not pending_dir.exists():
         return 0
-    return sum(1 for p in pending_dir.glob("CC-*.md") if p.is_file())
+    return sum(1 for p in pending_dir.glob("CB-*.md") if p.is_file())
 
 
 def _write_phase3_noop_summary() -> Path:
@@ -88,7 +89,7 @@ def _write_phase3_noop_summary() -> Path:
         "# Limitations\n\n"
         "No counter-analysis was performed because there were no PENDING findings.\n\n"
         "# Recommended next step\n\n"
-        "Run Phase 2 if additional vulnerability hypotheses are needed.\n",
+        "Run Phase 2 if additional finding hypotheses are needed.\n",
         encoding="utf-8",
     )
     return path

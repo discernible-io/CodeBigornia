@@ -1,4 +1,4 @@
-# Contributing to CodeCome
+# Contributing to CodeBigornia
 
 Thanks for your interest in contributing.
 
@@ -7,7 +7,8 @@ Thanks for your interest in contributing.
 1. Open an issue describing the change before sending substantial
    pull requests, so we can agree on scope.
 2. Fork the repository, create a feature branch, and commit your
-   changes with descriptive messages.
+   changes with descriptive messages. Sign off each commit
+   (`git commit -s`).
 3. Run the workspace checks before opening the PR:
 
        make check
@@ -45,48 +46,50 @@ variants apply, depending on which subtree the file lives in.
 **Project-licensed files** (most of the repo):
 
     # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-    # SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+    # SPDX-License-Identifier: GPL-3.0-or-later
 
 **MIT-licensed files** (everything under `templates/sandboxes/`):
 
     # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
     # SPDX-License-Identifier: MIT
 
+The first line is CodeCome's copyright and stays. When you change a
+file that came from CodeCome, add this line under it. A new file
+carries only this line and the SPDX line:
+
+    # Copyright (C) 2026 Discernible IO
+
+Files under `standards/` carry no header. `standards/LICENSE` covers
+them.
+
 For Python and bash, place the header immediately after the
 shebang. For Makefiles, Dockerfiles, and YAML, place it at the
 very top.
 
-## Contributor License Agreement
+## Licence of contributions
 
 By submitting a contribution to this project (a commit, pull
 request, patch, suggestion, or any other authored material), you
 agree to the following:
 
-1. **License grant for the project's terms.** Your contribution is
-   licensed under the same terms as the file(s) it modifies:
+1. **Inbound equals outbound.** Your contribution is licensed under
+   the same terms as the file(s) it modifies:
 
-   * `GPL-3.0-or-later OR AGPL-3.0-or-later` for files outside
-     `templates/sandboxes/`,
+   * `GPL-3.0-or-later` for files outside `templates/sandboxes/`
+     (including `standards/`),
    * `MIT` for files inside `templates/sandboxes/`.
 
-2. **Relicensing grant.** You grant Pablo Ruiz García
-   <pablo.ruiz@gmail.com> a perpetual, irrevocable, worldwide,
-   royalty-free license to use, modify, sublicense, and relicense
-   your contribution under any terms, including but not limited
-   to commercial dual-licensing of CodeCome. This grant lets the
-   project remain dual-licensable in the future without needing
-   to chase signatures from every contributor again.
+   You keep the copyright in your contribution. There is no
+   relicensing grant.
 
-3. **Right to contribute.** You represent that you have the right
-   to make the contribution under these terms. You either wrote
-   the contribution yourself, or you have explicit permission from
-   the rights holder to submit it under these terms.
+2. **Sign-off.** Every commit carries a `Signed-off-by` line with
+   your name and email (`git commit -s`). The line certifies the
+   Developer Certificate of Origin 1.1
+   (https://developercertificate.org): you wrote the contribution,
+   or you have the right to submit it under these terms.
 
-4. **No warranty.** Contributions are provided as-is. The project
+3. **No warranty.** Contributions are provided as-is. The project
    maintainers assume no liability for your contribution.
-
-There is no separate signing flow today. Submitting a pull request
-or patch is the act of agreement.
 
 ## Scope of contributions
 
@@ -101,21 +104,23 @@ Welcome:
 
 Out of scope (for now):
 
-- changes to the legal text of `LICENSE` or `AGPL-LICENSE` (other
-  than a fresh upstream pull from FSF),
+- changes to the legal text of `LICENSE` (other than a fresh
+  upstream pull from FSF),
 - changes that introduce non-free dependencies or telemetry,
 - changes that bypass the Phase 2 sandbox gate without a clear
   override path.
 
 ## Communication
 
-Open an issue or comment on an existing one. For sensitive reports
-(e.g. vulnerabilities found in CodeCome itself, not in the targets
-it audits), email pablo.ruiz@gmail.com directly.
+Open an issue or comment on an existing one. For a sensitive report
+about CodeBigornia itself (for example a security problem in the
+harness, not in a service it audits), email github@discernible.io
+directly. Do not send reports about CodeBigornia to CodeCome's author.
 
 ## License
 
 By contributing you also accept that the contribution will be
-distributed under the same dual license described above. See
-`LICENSE`, `AGPL-LICENSE`, `templates/sandboxes/LICENSE`, and
-`NOTICE` for the canonical license text and subtree split.
+distributed under the license of the file it changes, as described
+above. See `LICENSE`, `templates/sandboxes/LICENSE`,
+`standards/LICENSE`, and `NOTICE` for the canonical license text and
+subtree split.

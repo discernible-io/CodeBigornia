@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 CodeCome contributors
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """Record the git provenance of the scanned source tree.
 

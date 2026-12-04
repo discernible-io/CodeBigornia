@@ -27,7 +27,7 @@ scoring_dimensions:
   - parser_complexity
   - privilege_boundary
   - asset_sensitivity
-  - historical_vulnerability_density
+  - historical_finding_density
   - validation_feasibility
 
 files:
@@ -47,8 +47,8 @@ files:
       - "ExampleService.security_sensitive_operation"
     trust_boundaries:
       - "untrusted user -> server-side parser"
-    suggested_vulnerability_classes:
-      - "Injection vulnerabilities"
+    suggested_finding_classes:
+      - "Injection findings"
       - "Path traversal"
     suggested_skills:
       - "web-security"

@@ -21,6 +21,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Note: this MIT license applies only to files inside this
-templates/sandboxes/ subtree. The rest of the CodeCome project is
-licensed under "GPL-3.0-or-later OR AGPL-3.0-or-later" (see the
-top-level LICENSE and AGPL-LICENSE files).
+templates/sandboxes/ subtree. The rest of the CodeBigornia project is
+licensed under GPL-3.0-or-later (see the top-level LICENSE file).

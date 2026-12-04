@@ -1,5 +1,5 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 """
 Shared utilities for read/write/edit/apply_patch/glob/grep renderers.
@@ -51,7 +51,7 @@ _LEXER_MAP = {
     ".dockerfile": "docker", ".tf": "hcl", ".hcl": "hcl",
 }
 
-_FINDING_FILENAME_RE = re.compile(r"^(CC-\d{4,})-(.+)\.md$")
+_FINDING_FILENAME_RE = re.compile(r"^(CB-\d{4,})-(.+)\.md$")
 _ROOT_WORKSPACE_DOCS = {"AGENTS.md", "README.md"}
 _ROOT_WORKSPACE_CONFIGS = {"codecome.yml"}
 

@@ -70,18 +70,18 @@ audit:
 
   focus:
     - "Authentication and authorization flaws"
-    - "Injection vulnerabilities"
+    - "Injection findings"
     - "Memory safety issues"
     - "Path traversal"
     - "Unsafe deserialization"
     - "Cryptographic misuse"
     - "Secrets exposure"
-    - "Business logic vulnerabilities"
+    - "Business logic findings"
     - "Supply chain risks"
     - "Insecure configuration"
     - "Improper input validation"
     - "Server-side request forgery"
-    - "File upload vulnerabilities"
+    - "File upload findings"
     - "Race conditions"
     - "Privilege escalation"
 

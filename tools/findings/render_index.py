@@ -1,5 +1,6 @@
 # Copyright (C) 2025-2026 Pablo Ruiz García <pablo.ruiz@gmail.com>
-# SPDX-License-Identifier: GPL-3.0-or-later OR AGPL-3.0-or-later
+# Copyright (C) 2026 Discernible IO
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
 
@@ -7,10 +8,9 @@ from datetime import date
 
 import _colors as C
 
-from findings.capability.classify import short_class
 from findings.constants import FindingsContext
 from findings.frontmatter import load_frontmatter
-from findings.ids import iter_findings, extract_id_from_path
+from findings.ids import extract_id_from_path, iter_findings
 
 
 def load_findings(
@@ -19,46 +19,44 @@ def load_findings(
 ) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
 
-    for path in iter_findings(None, findings_root=ctx.findings_root, statuses=ctx.statuses):
+    for path in iter_findings(
+        None,
+        findings_root=ctx.findings_root,
+        statuses=ctx.statuses,
+        notes_root=ctx.notes_root,
+    ):
         frontmatter = load_frontmatter(path)
 
-        exploitation = frontmatter.get("exploitation")
-        exploitation_status = ""
-        if isinstance(exploitation, dict):
-            exploitation_status = str(exploitation.get("status", ""))
+        remediation = frontmatter.get("remediation")
+        remediation_status = ""
+        if isinstance(remediation, dict):
+            remediation_status = str(remediation.get("status", ""))
 
         validation = frontmatter.get("validation")
         validation_status = ""
-        if isinstance(validation, dict):
-            validation_status = str(validation.get("status", ""))
-
-        target_area = ""
-        ta = frontmatter.get("target_area")
-        if isinstance(ta, str):
-            target_area = ta
-
         evidence_dir = ""
         if isinstance(validation, dict):
+            validation_status = str(validation.get("status", ""))
             ed = validation.get("evidence_dir", "")
             if isinstance(ed, str) and ed:
-                if ed.startswith("itemdb/"):
-                    evidence_dir = ed[len("itemdb/"):]
-                else:
-                    evidence_dir = ed
+                evidence_dir = ed[len("itemdb/") :] if ed.startswith("itemdb/") else ed
 
-        capability = frontmatter.get("capability")
-        klass = short_class(capability if isinstance(capability, dict) else None)
+        standard = frontmatter.get("standard")
+        standard_heading = ""
+        if isinstance(standard, dict):
+            standard_heading = str(standard.get("heading") or "")
 
         rows.append(
             {
                 "id": str(frontmatter.get("id", extract_id_from_path(path))),
                 "status": str(frontmatter.get("status", path.parent.name)),
-                "capability_class": klass,
+                "goal": str(frontmatter.get("goal") or ""),
+                "standard_heading": standard_heading,
+                "fingerprint": str(frontmatter.get("fingerprint") or ""),
                 "confidence": str(frontmatter.get("confidence", "")),
-                "exploitation_status": exploitation_status,
+                "remediation_status": remediation_status,
                 "validation_status": validation_status,
                 "title": str(frontmatter.get("title", path.stem)),
-                "target_area": target_area,
                 "finding_path": str(path.relative_to(ctx.root)),
                 "evidence": evidence_dir,
             }
@@ -79,7 +77,7 @@ def count_by_status(rows: list[dict[str, str]], *, ctx: FindingsContext) -> dict
 
 def _strip_itemdb_prefix(path: str) -> str:
     if path.startswith("itemdb/"):
-        return path[len("itemdb/"):]
+        return path[len("itemdb/") :]
     return path
 
 
@@ -89,7 +87,7 @@ def render_index(rows: list[dict[str, str]], *, ctx: FindingsContext) -> str:
     lines: list[str] = []
     today = date.today().isoformat()
 
-    lines.append("# CodeCome Finding Index")
+    lines.append("# CodeBigornia Finding Index")
     lines.append("")
     lines.append(f"_Generated: {today}_")
     lines.append("")
@@ -134,27 +132,29 @@ def render_index(rows: list[dict[str, str]], *, ctx: FindingsContext) -> str:
     lines.append("## Findings")
     lines.append("")
     lines.append(
-        "| ID | Status | Class | Confidence | Target area | Title | Finding | Evidence |"
+        "| ID | Status | Goal | Standard | Fingerprint | Confidence | Title | Finding | Evidence |"
     )
-    lines.append("|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|")
 
     if not rows:
-        lines.append("| - | - | - | - | - | - | - | - |")
+        lines.append("| - | - | - | - | - | - | - | - | - |")
     else:
         for row in rows:
             fid = row["id"]
             status = row["status"]
-            klass = row.get("capability_class") or "-"
+            goal = row.get("goal") or "-"
+            standard = row.get("standard_heading") or "-"
+            fingerprint = row.get("fingerprint") or "-"
             confidence = row["confidence"]
-            target_area = row.get("target_area", "")
             title = row["title"]
             finding_link = _strip_itemdb_prefix(row["finding_path"])
             evidence = row.get("evidence", "")
             evidence_link = f"[evidence]({evidence})" if evidence else "-"
 
             lines.append(
-                f"| {fid} | {status} | {klass} | {confidence} | "
-                f"{target_area} | {title} | [finding]({finding_link}) | {evidence_link} |"
+                f"| {fid} | {status} | {goal} | {standard} | "
+                f"{fingerprint} | {confidence} | "
+                f"{title} | [finding]({finding_link}) | {evidence_link} |"
             )
 
     lines.append("")
@@ -163,7 +163,7 @@ def render_index(rows: list[dict[str, str]], *, ctx: FindingsContext) -> str:
 
 def build_parser():
     import argparse
-    parser = argparse.ArgumentParser(description="Render a CodeCome finding index.")
+    parser = argparse.ArgumentParser(description="Render a CodeBigornia finding index.")
 
     parser.add_argument(
         "--output",

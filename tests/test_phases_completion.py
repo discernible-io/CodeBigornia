@@ -18,7 +18,7 @@ from findings.constants import (
     REPORTS_ROOT,
     SANDBOX_PLAN_PATH,
     evidence_dir_for,
-    exploits_dir_for,
+    plan_dir_for,
     finding_status_dir,
 )
 
@@ -36,7 +36,7 @@ class TestImportsFromFindingsConstants:
             REPORTS_ROOT as CG_REPORTS_ROOT,
             SANDBOX_PLAN_PATH as CG_SANDBOX_PLAN_PATH,
             evidence_dir_for,
-            exploits_dir_for,
+            plan_dir_for,
             finding_status_dir,
         )
         assert CG_FINDINGS_ROOT == FINDINGS_ROOT
@@ -278,18 +278,24 @@ class TestCheckPhaseGracefulCompletionUsesConstants:
         pending.mkdir(parents=True, exist_ok=True)
         (tmp_path / "runs").mkdir(parents=True, exist_ok=True)
         summary = tmp_path / "runs" / "phase-2-summary-2026-06-05-143022.md"
-        summary.write_text("# Findings created\n\n| ID | Title | Path |\n|---|---|---|\n| CC-0001 | Stub | itemdb/findings/PENDING/CC-0001-stub.md |\n", encoding="utf-8")
-        finding = pending / "CC-0001-stub.md"
+        summary.write_text("# Findings created\n\n| ID | Title | Path |\n|---|---|---|\n| CB-0001 | Stub | itemdb/findings/PENDING/CB-0001-stub.md |\n", encoding="utf-8")
+        finding = pending / "CB-0001-stub.md"
         finding.write_text(
             "---\n"
-            "id: \"CC-0001\"\n"
+            "id: \"CB-0001\"\n"
             "title: \"Stub\"\n"
             "status: \"PENDING\"\n"
-            "capability:\n  forbidden: true\n  disposition: \"\"\n  exposure: \"\"\n  gate: \"\"\n  cooperation: \"\"\n  boundary: \"\"\n  effect: \"\"\n  scope: \"\"\n  durability: \"\"\n"
-            "confidence: \"LOW\"\ncategory: \"Unclassified\"\ncwe: []\nlanguage: \"unknown\"\ntarget_area: \"unknown\"\n"
-            "files: []\nsymbols: []\nentry_points: []\nsources: []\nsinks: []\ntrust_boundary: \"unknown\"\nassets_at_risk: []\n"
-            "validation:\n  status: \"NOT_STARTED\"\n  methods: []\n  evidence_dir: \"itemdb/evidence/CC-0001\"\n  summary: \"\"\n"
-            "exploitation:\n  status: \"NOT_STARTED\"\n  impact_demonstrated: \"\"\n  exploit_type: \"\"\n  capability_before: {}\n  capability_after: {}\n  artifacts_dir: \"itemdb/evidence/CC-0001/exploits\"\n  summary: \"\"\n"
+            "fingerprint: \"\"\n"
+            "confidence: \"LOW\"\n"
+            "goal: \"\"\n"
+            "standard:\n  doc: \"\"\n  heading: \"\"\n  decision: \"\"\n"
+            "locations: []\n"
+            "symbols: []\n"
+            "allowance:\n  fallback: \"\"\n  generator: \"\"\n  named_consumer: \"\"\n"
+            "check:\n  kind: \"\"\n  named_by: \"\"\n  command: \"\"\n  confirms_when: \"\"\n  rejects_when: \"\"\n"
+            "needs_validation:\n  blockers: []\n  local_check: \"\"\n  owner_check: \"\"\n"
+            "validation:\n  status: \"NOT_STARTED\"\n  methods: []\n  evidence_dir: \"itemdb/evidence/CB-0001\"\n  missing_gate: \"\"\n  summary: \"\"\n"
+            "remediation:\n  status: \"NOT_STARTED\"\n  crosses_module_boundary: null\n  accepted_by: \"\"\n  accepted_at: \"\"\n  plan_dir: \"itemdb/evidence/CB-0001/plan\"\n  summary: \"\"\n"
             "created_at: \"2026-06-16\"\nupdated_at: \"2026-06-16\"\n---\n\n# Summary\n\nPending.\n",
             encoding="utf-8",
         )
@@ -340,12 +346,12 @@ class TestCheckPhaseGracefulCompletionUsesConstants:
         completion_mod.REPORTS_ROOT = tmp_path / "itemdb" / "reports"
 
         try:
-            ok, failures = completion_mod.check_phase_graceful_completion("4", "CC-0001", time.time())
+            ok, failures = completion_mod.check_phase_graceful_completion("4", "CB-0001", time.time())
             assert ok is False
-            assert any("itemdb/evidence/CC-0001" in f for f in failures), (
+            assert any("itemdb/evidence/CB-0001" in f for f in failures), (
                 f"Expected failure detail to mention evidence dir, got {failures!r}"
             )
-            assert any("CC-0001" in f for f in failures), (
+            assert any("CB-0001" in f for f in failures), (
                 f"Expected failure detail to mention finding id, got {failures!r}"
             )
         finally:
@@ -393,7 +399,7 @@ class TestCheckPhaseGracefulCompletionUsesConstants:
         assert "phase-2-summary-YYYY-MM-DD-HHMMSS" in joined, (
             f"Expected checklist to mention timestamped summary path, got: {lines!r}"
         )
-        assert "no new vulnerabilities" in joined.lower() or "no new finding" in joined.lower(), (
+        assert "no new finding" in joined.lower(), (
             f"Expected checklist to mention the no-new-findings guidance, got: {lines!r}"
         )
 
@@ -426,8 +432,8 @@ class TestCheckPhaseGracefulCompletionUsesConstants:
         pending.mkdir(parents=True, exist_ok=True)
         (tmp_path / "runs").mkdir(parents=True, exist_ok=True)
         summary = tmp_path / "runs" / "phase-2-summary-2026-06-18-120000.md"
-        finding = pending / "CC-0099-many-errors.md"
-        summary.write_text("# Findings created\n\n| ID | Title | Path |\n|---|---|---|\n| CC-0099 | Many | itemdb/findings/PENDING/CC-0099-many-errors.md |\n", encoding="utf-8")
+        finding = pending / "CB-0099-many-errors.md"
+        summary.write_text("# Findings created\n\n| ID | Title | Path |\n|---|---|---|\n| CB-0099 | Many | itemdb/findings/PENDING/CB-0099-many-errors.md |\n", encoding="utf-8")
         finding.write_text("placeholder", encoding="utf-8")
         run_start = time.time() - 60
         for path in (summary, finding):
@@ -477,7 +483,7 @@ class TestCheckPhaseGracefulCompletionUsesConstants:
                 imported_names.update(alias.asname or alias.name for alias in node.names)
         assert "evidence_dir_for" in imported_names
 
-    def test_phase5_uses_exploits_dir_for_and_finding_status_dir_via_ast(self):
+    def test_phase5_uses_plan_dir_for_and_finding_status_dir_via_ast(self):
         import ast
         source = (ROOT / "tools" / "phases" / "completion.py").read_text()
         tree = ast.parse(source)
@@ -485,7 +491,7 @@ class TestCheckPhaseGracefulCompletionUsesConstants:
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and node.module == "findings.constants":
                 imported_names.update(alias.asname or alias.name for alias in node.names)
-        assert "exploits_dir_for" in imported_names
+        assert "plan_dir_for" in imported_names
         assert "finding_status_dir" in imported_names
 
     def test_phase6_uses_reports_root_via_ast(self):
@@ -515,15 +521,15 @@ class TestPhaseChecklistLinesUsesConstants:
     def test_phase4_checklist_uses_evidence_root_relative_path(self):
         from phases.completion import phase_checklist_lines
 
-        lines = phase_checklist_lines("4", "CC-0001")
-        assert f"under {EVIDENCE_ROOT.relative_to(ROOT)}/CC-0001/" in lines[0]
+        lines = phase_checklist_lines("4", "CB-0001")
+        assert f"under {EVIDENCE_ROOT.relative_to(ROOT)}/CB-0001/" in lines[0]
 
     def test_phase5_checklist_uses_evidence_root_relative_path(self):
         from phases.completion import phase_checklist_lines
 
-        lines = phase_checklist_lines("5", "CC-0001")
-        exploits_path = f"{EVIDENCE_ROOT.relative_to(ROOT)}/CC-0001/exploits/"
-        assert exploits_path in lines[0], f"{exploits_path!r} not found in {lines[0]!r}"
+        lines = phase_checklist_lines("5", "CB-0001")
+        plan_path = f"{EVIDENCE_ROOT.relative_to(ROOT)}/CB-0001/plan/"
+        assert plan_path in lines[0], f"{plan_path!r} not found in {lines[0]!r}"
 
     def test_phase6_checklist_uses_reports_root_relative_path(self):
         from phases.completion import phase_checklist_lines
@@ -797,7 +803,7 @@ class TestPhase45And6GatesRequireRunSummary:
         import os
         import phases.completion as completion_mod
 
-        evidence_dir = tmp_path / "itemdb" / "evidence" / "CC-0001"
+        evidence_dir = tmp_path / "itemdb" / "evidence" / "CB-0001"
         evidence_dir.mkdir(parents=True)
         (evidence_dir / "README.md").write_text("x", encoding="utf-8")
         run_start = time.time() - 60
@@ -806,11 +812,11 @@ class TestPhase45And6GatesRequireRunSummary:
         originals = self._patch_workspace(tmp_path, completion_mod)
         try:
             ok, failures = completion_mod.check_phase_graceful_completion(
-                "4", "CC-0001", run_start
+                "4", "CB-0001", run_start
             )
             assert ok is False
             assert any(
-                "runs/phase-4-CC-0001-summary*.md" in f for f in failures
+                "runs/phase-4-CB-0001-summary*.md" in f for f in failures
             ), f"Expected phase-4 summary failure, got {failures!r}"
         finally:
             self._restore(completion_mod, originals)
@@ -820,20 +826,20 @@ class TestPhase45And6GatesRequireRunSummary:
         import os
         import phases.completion as completion_mod
 
-        exploits_dir = tmp_path / "itemdb" / "evidence" / "CC-0001" / "exploits"
-        exploits_dir.mkdir(parents=True)
-        (exploits_dir / "README.md").write_text("x", encoding="utf-8")
+        plan_dir = tmp_path / "itemdb" / "evidence" / "CB-0001" / "plan"
+        plan_dir.mkdir(parents=True)
+        (plan_dir / "README.md").write_text("x", encoding="utf-8")
         run_start = time.time() - 60
-        os.utime(exploits_dir / "README.md", (run_start + 60, run_start + 60))
+        os.utime(plan_dir / "README.md", (run_start + 60, run_start + 60))
 
         originals = self._patch_workspace(tmp_path, completion_mod)
         try:
             ok, failures = completion_mod.check_phase_graceful_completion(
-                "5", "CC-0001", run_start
+                "5", "CB-0001", run_start
             )
             assert ok is False
             assert any(
-                "runs/phase-5-CC-0001-summary*.md" in f for f in failures
+                "runs/phase-5-CB-0001-summary*.md" in f for f in failures
             ), f"Expected phase-5 summary failure, got {failures!r}"
         finally:
             self._restore(completion_mod, originals)
