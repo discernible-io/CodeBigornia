@@ -17,9 +17,9 @@ Milestone 1 is the contract, not the tooling.
 | Finding template | [`templates/finding.md`](templates/finding.md) |
 | Worked examples | [`examples/`](#examples) |
 | Standards | [`standards/`](standards/README.md), copied from the source it names |
-| Tools, prompts, agents, skills, other templates | Still CodeCome's. Open work: [`TODO.md`](TODO.md) |
+| Tools, prompts, agents, skills, other templates | Still CodeCome's. Open work: [`TODO-bloat-baker-goal.md`](TODO-bloat-baker-goal.md) |
 
-Do not run `make phase-*` yet. The prompts and agents behind those targets still run CodeCome's security audit, and `make frontmatter` still enforces CodeCome's finding schema. [`TODO.md`](TODO.md) lists every file that must change and the tests that currently fail.
+Do not run `make phase-*` yet. The prompts and agents behind those targets still run CodeCome's security audit, and `make frontmatter` still enforces CodeCome's finding schema. [`TODO-bloat-baker-goal.md`](TODO-bloat-baker-goal.md) lists every file that must change and the tests that currently fail.
 
 ## Goal labels
 
@@ -49,9 +49,9 @@ Each phase is a `make` target and writes to disk. Phases 1 to 3 and 6 are batch 
 | 1. Profile and applicability | `make phase-1` | Profiles the target, records the standards source commit, and scores the target with the applicability matrix. Records which standards apply and which are N/A | `itemdb/notes/` |
 | 2. Gap hypotheses | `make phase-2` | Files one `PENDING` finding per violated rule: standard section, location, fingerprint, goal label, check | `itemdb/findings/PENDING/` |
 | 3. Counter-analysis | `make phase-3` | Tries to disprove each finding. Rejects it when an allowed fallback permits the second path, the symbol is generated, or a named consumer exists. Merges findings with one fingerprint. Parks what needs deployed-tier data or a measurement | `REJECTED/`, `DUPLICATE/`, `NEEDS_VALIDATION/` |
-| 4. Validation | `make phase-4 FINDING=CB-0001` | Confirms or rejects one finding with the check the standard or its decision names. When no check exists, the confirmed output is a `TODO.md` row that names the missing gate | `CONFIRMED/` or `REJECTED/`, `itemdb/evidence/<id>/` |
+| 4. Validation | `make phase-4 FINDING=CB-0001` | Confirms or rejects one finding with the check the standard or its decision names. When no check exists, the confirmed output is a `TODO-bloat-baker-goal.md` row that names the missing gate | `CONFIRMED/` or `REJECTED/`, `itemdb/evidence/<id>/` |
 | 5. Remediation planning | `make phase-5 FINDING=CB-0001` | Plans the smallest change that restores the invariant for one confirmed finding. A human accepts any change that crosses module boundaries. Nothing under `src/` is edited | `itemdb/evidence/<id>/plan/`, `PLANNED/` |
-| 6. Reporting | `make phase-6` | Groups confirmed findings by fingerprint. Writes `TODO.md` rows for open gaps, and a `decisions/` draft only when a cluster is a new architectural choice | `itemdb/reports/` |
+| 6. Reporting | `make phase-6` | Groups confirmed findings by fingerprint. Writes `TODO-bloat-baker-goal.md` rows for open gaps, and a `decisions/` draft only when a cluster is a new architectural choice | `itemdb/reports/` |
 
 ```mermaid
 stateDiagram-v2
@@ -87,7 +87,7 @@ Both examples describe `sample-api`, a service that does not exist. Paths, line 
 | File | Shows |
 | --- | --- |
 | [`examples/findings/CONFIRMED/CB-0001-request-process-keeps-sweep-timer.md`](examples/findings/CONFIRMED/CB-0001-request-process-keeps-sweep-timer.md) | A confirmed gap whose standard names no automated check |
-| [`examples/evidence/CB-0001/README.md`](examples/evidence/CB-0001/README.md) | Its evidence and the `TODO.md` row that names the missing gate |
+| [`examples/evidence/CB-0001/README.md`](examples/evidence/CB-0001/README.md) | Its evidence and the `TODO-bloat-baker-goal.md` row that names the missing gate |
 | [`examples/findings/REJECTED/CB-0002-rpc-provider-abstraction.md`](examples/findings/REJECTED/CB-0002-rpc-provider-abstraction.md) | A redesign rejected in Phase 3 because an allowed fallback permits the second path |
 
 ## License
